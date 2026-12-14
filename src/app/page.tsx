@@ -1,5 +1,5 @@
 "use client";
-import { motion, AnimatePresence, useMotionValue, useTransform, Variants } from "framer-motion";
+import { motion, AnimatePresence, useScroll, useTransform, MotionValue } from "framer-motion";
 import { useState, useEffect, ChangeEvent, FormEvent, useRef } from "react";
 import { 
   FaGithub, 
@@ -14,8 +14,6 @@ import {
   FaCode,
   FaLightbulb,
   FaMobileAlt,
-  FaRocket,
-  FaChevronRight,
   FaNodeJs,
   FaServer,
   FaPython,
@@ -23,8 +21,12 @@ import {
   FaDatabase,
   FaCogs,
   FaTerminal,
-  FaLayerGroup
+  FaLayerGroup,
+  FaArrowDown,
+  FaDownload,
+  FaGraduationCap
 } from "react-icons/fa";
+import { FiArrowUpRight, FiPlus, FiMinus, FiAward, FiCalendar, FiArrowUp, FiCopy, FiCheck, FiBriefcase, FiCheckCircle } from "react-icons/fi";
 import { 
   SiNextdotjs, 
   SiTailwindcss, 
@@ -41,221 +43,83 @@ import {
 } from "react-icons/si";
 import emailjs from "emailjs-com";
 
-// High-Performance HTML5 Canvas Particles Background with Mouse Interactivity
-function ParticlesBackground() {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-
-    let animationFrameId: number;
-    let particles: Array<{
-      x: number;
-      y: number;
-      vx: number;
-      vy: number;
-      radius: number;
-    }> = [];
-
-    const mouse = {
-      x: null as number | null,
-      y: null as number | null,
-      radius: 140, // interaction radius
-    };
-
-    const resizeCanvas = () => {
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
-      initParticles();
-    };
-
-    const initParticles = () => {
-      particles = [];
-      const count = Math.min(Math.floor((canvas.width * canvas.height) / 15000), 100);
-      for (let i = 0; i < count; i++) {
-        particles.push({
-          x: Math.random() * canvas.width,
-          y: Math.random() * canvas.height,
-          vx: (Math.random() - 0.5) * 0.4,
-          vy: (Math.random() - 0.5) * 0.4,
-          radius: Math.random() * 2 + 1,
-        });
-      }
-    };
-
-    const handleMouseMove = (e: MouseEvent) => {
-      mouse.x = e.clientX;
-      mouse.y = e.clientY;
-    };
-
-    const handleMouseLeave = () => {
-      mouse.x = null;
-      mouse.y = null;
-    };
-
-    const draw = () => {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.fillStyle = "rgba(239, 68, 68, 0.45)"; // red particles
-      ctx.strokeStyle = "rgba(239, 68, 68, 0.05)"; // default lines
-
-      particles.forEach((p, idx) => {
-        // Base movement
-        p.x += p.vx;
-        p.y += p.vy;
-
-        // Bounce margins
-        if (p.x < 0 || p.x > canvas.width) p.vx *= -1;
-        if (p.y < 0 || p.y > canvas.height) p.vy *= -1;
-
-        // Mouse interaction (Repulsion and dynamic connection lines)
-        if (mouse.x !== null && mouse.y !== null) {
-          const dx = p.x - mouse.x;
-          const dy = p.y - mouse.y;
-          const dist = Math.hypot(dx, dy);
-
-          if (dist < mouse.radius) {
-            // Stronger force when mouse is closer
-            const force = (mouse.radius - dist) / mouse.radius;
-            const angle = Math.atan2(dy, dx);
-            
-            // Gently push particles away
-            p.x += Math.cos(angle) * force * 1.5;
-            p.y += Math.sin(angle) * force * 1.5;
-
-            // Draw line to the mouse cursor
-            ctx.beginPath();
-            ctx.moveTo(p.x, p.y);
-            ctx.lineTo(mouse.x, mouse.y);
-            ctx.strokeStyle = `rgba(239, 68, 68, ${0.12 * force})`;
-            ctx.stroke();
-          }
-        }
-
-        // Draw particle node
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Connect near particles with lines
-        ctx.strokeStyle = "rgba(239, 68, 68, 0.05)";
-        for (let j = idx + 1; j < particles.length; j++) {
-          const p2 = particles[j];
-          const dist = Math.hypot(p.x - p2.x, p.y - p2.y);
-          if (dist < 110) {
-            ctx.beginPath();
-            ctx.moveTo(p.x, p.y);
-            ctx.lineTo(p2.x, p2.y);
-            ctx.stroke();
-          }
-        }
-      });
-
-      animationFrameId = requestAnimationFrame(draw);
-    };
-
-    window.addEventListener("resize", resizeCanvas);
-    window.addEventListener("mousemove", handleMouseMove);
-    window.addEventListener("mouseleave", handleMouseLeave);
-    
-    resizeCanvas();
-    draw();
-
-    return () => {
-      window.removeEventListener("resize", resizeCanvas);
-      window.removeEventListener("mousemove", handleMouseMove);
-      window.removeEventListener("mouseleave", handleMouseLeave);
-      cancelAnimationFrame(animationFrameId);
-    };
-  }, []);
-
-  return <canvas ref={canvasRef} className="fixed inset-0 -z-10 pointer-events-none bg-black" />;
-}
-
-// Typewriter Component
+// Typewriter Component for cycling technical roles
 function Typewriter({ words }: { words: string[] }) {
   const [index, setIndex] = useState(0);
   const [subIndex, setSubIndex] = useState(0);
   const [reverse, setReverse] = useState(false);
   const [text, setText] = useState("");
-  
+
   useEffect(() => {
     if (subIndex === words[index].length + 1 && !reverse) {
       const timeout = setTimeout(() => setReverse(true), 2000);
       return () => clearTimeout(timeout);
     }
-    
+
     if (subIndex === 0 && reverse) {
       setReverse(false);
       setIndex((prev) => (prev + 1) % words.length);
       return;
     }
-    
+
     const timeout = setTimeout(() => {
       setSubIndex((prev) => prev + (reverse ? -1 : 1));
-    }, reverse ? 50 : 100);
-    
+    }, reverse ? 45 : 85);
+
     return () => clearTimeout(timeout);
   }, [subIndex, reverse, index, words]);
-  
+
   useEffect(() => {
     setText(words[index].substring(0, subIndex));
   }, [subIndex, index, words]);
-  
+
   return (
-    <span className="text-red-500 font-semibold inline-block min-h-[1.2em]">
-      {text}
-      <span className="animate-pulse ml-1 border-r-2 border-red-500"></span>
+    <span className="text-blue-400 font-mono-tech font-medium inline-flex items-center min-h-[1.4em]">
+      <span>{text}</span>
+      <span className="inline-block w-[2px] h-[1.05em] bg-blue-400 ml-1 animate-pulse" />
     </span>
   );
 }
 
-// Parallax Interactive Photo Card (Transparent & Frameless)
-function ParallaxPhoto({ src, alt }: { src: string; alt: string }) {
-  const cardRef = useRef<HTMLDivElement>(null);
-  const x = useMotionValue(0);
-  const y = useMotionValue(0);
-  
-  const rotateX = useTransform(y, [-150, 150], [10, -10]);
-  const rotateY = useTransform(x, [-150, 150], [-10, 10]);
-  
-  function handleMouseMove(e: React.MouseEvent<HTMLDivElement, MouseEvent>) {
-    if (!cardRef.current) return;
-    const rect = cardRef.current.getBoundingClientRect();
-    const width = rect.width;
-    const height = rect.height;
-    const mouseX = e.clientX - rect.left - width / 2;
-    const mouseY = e.clientY - rect.top - height / 2;
-    x.set(mouseX);
-    y.set(mouseY);
-  }
-  
-  function handleMouseLeave() {
-    x.set(0);
-    y.set(0);
-  }
-  
+// Live Typing Hero Headline (prevents layout shift with hidden placeholder)
+function HeadlineTypewriter() {
+  const prefix = "Engineering scalable web systems & ";
+  const accent = "refined digital products.";
+  const fullText = prefix + accent;
+  const [charCount, setCharCount] = useState(0);
+
+  useEffect(() => {
+    if (charCount >= fullText.length) return;
+    const nextChar = fullText[charCount];
+    const delay = nextChar === " " ? 18 : 28;
+    const timeout = setTimeout(() => {
+      setCharCount((prev) => prev + 1);
+    }, delay);
+    return () => clearTimeout(timeout);
+  }, [charCount, fullText]);
+
+  const typedPrefix = fullText.slice(0, Math.min(charCount, prefix.length));
+  const typedAccent =
+    charCount > prefix.length ? fullText.slice(prefix.length, charCount) : "";
+  const isDone = charCount >= fullText.length;
+
   return (
-    <motion.div
-      ref={cardRef}
-      onMouseMove={handleMouseMove}
-      onMouseLeave={handleMouseLeave}
-      style={{ rotateX, rotateY, transformStyle: "preserve-3d" }}
-      className="relative group w-72 md:w-80 h-[28rem] md:h-[34rem] cursor-pointer"
-    >
-      <div 
-        style={{ transform: "translateZ(20px)" }}
-        className="relative w-full h-full flex items-center justify-center bg-transparent"
-      >
-        <img 
-          src={src} 
-          alt={alt} 
-          className="w-full h-full object-contain object-top transition-transform duration-500 group-hover:scale-[1.02]" 
+    <h1 className="relative font-display text-3xl sm:text-5xl lg:text-[3.35rem] font-bold tracking-[-0.03em] leading-[1.08] text-[#FAFAFA]">
+      <span className="invisible block select-none" aria-hidden="true">
+        {fullText}
+      </span>
+      <span className="absolute inset-0 block">
+        <span>{typedPrefix}</span>
+        <span className="bg-gradient-to-r from-[#FAFAFA] via-zinc-100 to-blue-400 bg-clip-text text-transparent">
+          {typedAccent}
+        </span>
+        <span
+          className={`inline-block w-[3px] sm:w-[4px] h-[0.82em] bg-blue-500 ml-1.5 align-baseline translate-y-[2px] ${
+            isDone ? "animate-pulse" : ""
+          }`}
         />
-      </div>
-    </motion.div>
+      </span>
+    </h1>
   );
 }
 
@@ -305,11 +169,41 @@ const skillsData = {
 // Project Data
 const projects = [
   {
+    title: "Gym Management System – Club Operations Suite",
+    description: "A bilingual (AR/EN) full-stack gym operations platform with live revenue analytics, member check-ins, subscriptions, POS & Store, and staff management.",
+    detailedDescription: "A modern full-stack Gym Management System (Club Operations Suite) built for fitness clubs. It features a bilingual (Arabic/English) interface, live membership and revenue growth charts, member check-in workflows, expiring subscription alerts, coaches and plans management, an integrated POS & Store module, finance and expenses tracking, WhatsApp linking, and staff account administration.",
+    image: "/gym-system.png",
+    github: "https://github.com/omar-abdelmoniem",
+    demo: "https://system-gym-murex.vercel.app/",
+    category: "Next.js/React",
+    tags: ["Next.js", "React.js", "Tailwind CSS", "TypeScript", "Bilingual (AR/EN)", "POS & Finance", "Analytics Charts", "RESTful APIs", "Role-Based Auth"]
+  },
+  {
+    title: "Plantify – Smart Plant Care App",
+    description: "An e-commerce and smart plant health platform. Shop 500+ plant species, track care schedules, and diagnose plant diseases instantly.",
+    detailedDescription: "Plantify is a full-featured plant care assistant and retail shop. It combines an optimized e-commerce checkout loop (featuring Redux cart synchronization) with smart care scheduling features (e.g. customized watering timers, lighting notifications). It also incorporates a client-side leaf-scanning AI model powered by TensorFlow.js, enabling users to diagnose crop and houseplant leaf diseases instantly via their device camera.",
+    image: "/plantify.png",
+    github: "https://github.com/omar-abdelmoniem",
+    demo: "https://plantfiy-zk64.vercel.app/",
+    category: "Next.js/React",
+    tags: ["Next.js", "React.js", "Tailwind CSS", "TensorFlow.js (AI)", "Redux Toolkit", "Local Storage", "E-commerce"]
+  },
+  {
+    title: "CimaVerse – Cinema Booking App",
+    description: "A premium movie discovery and booking platform featuring trailer playback, seat reservation, and dynamic schedules.",
+    detailedDescription: "CimaVerse is a complete full-stack cinema booking experience. It features interactive seat maps (with real-time occupancy selection), custom trailer streaming overlay windows, automated booking confirmation records, and responsive schedule filtering. The server manages secure scheduling systems, MongoDB transactions to lock chosen seats during checkout, and REST endpoints for cinema management.",
+    image: "/cimaverse.png",
+    github: "https://github.com/omar-abdelmoniem",
+    demo: "https://cinema-booking-app-frontend.vercel.app/",
+    category: "Next.js/React",
+    tags: ["Next.js", "React.js", "Tailwind CSS", "Node.js", "MongoDB", "Express", "REST API", "Booking Logic"]
+  },
+  {
     title: "Odoratus – Haute Parfumerie & Luxury E-Commerce",
     description: "An artisanal luxury perfume e-commerce web platform featuring an AI fragrance quiz, sensory archetypes, wishlist, and bespoke catalog.",
     detailedDescription: "Odoratus is a high-end luxury e-commerce web application dedicated to artisanal extraits de parfum. It features an interactive AI Quiz to guide shoppers to their signature scent, olfactory archetype browsing, curated fragrance archives, responsive cart and wishlist state management, dark/light luxury theme options, and an executive admin panel.",
     image: "/odoratus-perfume.png",
-    github: "https://github.com/Omar-Saleh1/E-Commerce_Perfume",
+    github: "https://github.com/omar-abdelmoniem/E-Commerce_Perfume",
     demo: "https://e-commerce-perfume-eight.vercel.app/",
     category: "Next.js/React",
     tags: ["Next.js", "React.js", "Tailwind CSS", "TypeScript", "AI Quiz", "E-commerce", "Framer Motion", "Responsive Design"]
@@ -319,47 +213,17 @@ const projects = [
     description: "A corporate bilingual web platform for a leading Egyptian industrial supplier in the energy, petroleum, and petrochemical sectors.",
     detailedDescription: "A bilingual (Arabic & English) corporate web application built for Al Badr Supply & Trading. The platform presents extensive industrial supply catalogs, technical oil & gas engineering services, corporate milestones, client partnerships across Egypt, and quick communication channels including WhatsApp & quote requests.",
     image: "/albadr-supply.png",
-    github: "https://github.com/Omar-Saleh1",
+    github: "https://github.com/omar-abdelmoniem",
     demo: "https://www.albadrsupplytrading.com/",
     category: "Vite/React",
     tags: ["React.js", "Vite", "Tailwind CSS", "TypeScript", "Bilingual (AR/EN)", "Corporate Portal", "Responsive Design"]
-  },
-  {
-    title: "Vacuum Gym – Gym Management System",
-    description: "A comprehensive full-stack gym management platform to streamline member registration, subscription tracking, and administrative operations.",
-    detailedDescription: "A comprehensive full-stack gym management system. It features member registration, subscription status tracking, attendance logging, and financial analytics. It includes secure JWT-based authentication and authorization flows, custom RESTful API endpoints for backend data transactions, and a highly responsive admin dashboard rendering real-time metrics and member activities.",
-    image: "/gym.png",
-    github: "https://github.com/Omar-Saleh1/Gym-Management-System-FrontEnd",
-    demo: "https://gym-management-system-front-end.vercel.app",
-    category: "Next.js/React",
-    tags: ["Next.js", "React.js", "Tailwind CSS", "Node.js", "Express.js", "MongoDB", "RESTful APIs", "JWT Auth", "Dashboard Analytics"]
-  },
-  {
-    title: "CimaVerse – Cinema Booking App",
-    description: "A premium movie discovery and booking platform featuring trailer playback, seat reservation, and dynamic schedules.",
-    detailedDescription: "CimaVerse is a complete full-stack cinema booking experience. It features interactive seat maps (with real-time occupancy selection), custom trailer streaming overlay windows, automated booking confirmation records, and responsive schedule filtering. The server manages secure scheduling systems, MongoDB transactions to lock chosen seats during checkout, and REST endpoints for cinema management.",
-    image: "/cimaverse.png",
-    github: "https://github.com/Omar-Saleh1",
-    demo: "https://cinema-booking-app-frontend.vercel.app/",
-    category: "Next.js/React",
-    tags: ["Next.js", "React.js", "Tailwind CSS", "Node.js", "MongoDB", "Express", "REST API", "Booking Logic"]
-  },
-  {
-    title: "Plantify – Smart Plant Care App",
-    description: "An e-commerce and smart plant health platform. Shop 500+ plant species, track care schedules, and diagnose plant diseases instantly.",
-    detailedDescription: "Plantify is a full-featured plant care assistant and retail shop. It combines an optimized e-commerce checkout loop (featuring Redux cart synchronization) with smart care scheduling features (e.g. customized watering timers, lighting notifications). It also incorporates a client-side leaf-scanning AI model powered by TensorFlow.js, enabling users to diagnose crop and houseplant leaf diseases instantly via their device camera.",
-    image: "/plantify.png",
-    github: "https://github.com/Omar-Saleh1",
-    demo: "https://plantfiy-zk64.vercel.app/",
-    category: "Next.js/React",
-    tags: ["Next.js", "React.js", "Tailwind CSS", "TensorFlow.js (AI)", "Redux Toolkit", "Local Storage", "E-commerce"]
   },
   {
     title: "E-commerce App",
     description: "A high-performance online store with product browsing, shopping cart, secure checkout, and user authentication.",
     detailedDescription: "A fully realized full-stack e-commerce environment. It includes secure JSON Web Token (JWT) user authentication, dynamic categorization and filtering engines, a centralized Redux state cart, and integrated sandbox Stripe API payments. A comprehensive admin dashboard allows owners to track orders, manage active inventories, and inspect sales charts.",
     image: "/Ecommerce.jpg.jpg",
-    github: "https://github.com/Omar-Saleh1",
+    github: "https://github.com/omar-abdelmoniem",
     demo: "https://web-ecommerce-ruby.vercel.app/",
     category: "Next.js/React",
     tags: ["Next.js", "React.js", "Tailwind CSS", "Redux Toolkit", "Node.js", "Express", "JWT Auth", "Stripe API"]
@@ -369,7 +233,7 @@ const projects = [
     description: "A medical scheduling platform connecting patients with specialists, including a full-featured admin management panel.",
     detailedDescription: "Doctor App is a scheduling hub for healthcare specialists. Patients can filter registered doctors by medical specialty, inspect slot availabilities, and request direct bookings. An advanced administrative control portal allows clinics to approve appointment times, manage doctor registers, and update working hours.",
     image: "/Screenshot 2025-11-09 103155.png",
-    github: "https://github.com/Omar-Saleh1",
+    github: "https://github.com/omar-abdelmoniem",
     demo: "https://doctor-app-sepia.vercel.app/",
     category: "Next.js/React",
     tags: ["React.js", "Next.js", "Tailwind CSS", "Admin Dashboard", "Context API", "REST APIs"]
@@ -379,7 +243,7 @@ const projects = [
     description: "An interactive real estate website allowing users to browse and filter property listings by price, location, and type.",
     detailedDescription: "A clean listings client built for real estate brokerages. It features high-fidelity map integration, multi-factor filtering (such as location radius, building type, price, and rooms), agent communication portals, and support for high-resolution photo galleries.",
     image: "/Screenshot 2025-11-09 101403.png",
-    github: "https://github.com/Omar-Saleh1",
+    github: "https://github.com/omar-abdelmoniem",
     demo: "https://real-state-one-ashy.vercel.app/",
     category: "Next.js/React",
     tags: ["React.js", "Next.js", "Tailwind CSS", "Map APIs", "Search Filters", "Responsive Design"]
@@ -389,7 +253,7 @@ const projects = [
     description: "Linkpost is a social web app built with Vite & React that lets users create profiles, share links, and connect with others easily.",
     detailedDescription: "Linkpost is a micro-profile creator similar to Linktree but with social timelines. Users can sign up, choose custom layouts, add social URLs, and broadcast posts. It focuses on clean reactive layouts and fast local data handling.",
     image: "/SocialApp.jpg.jpg",
-    github: "https://github.com/Omar-Saleh1",
+    github: "https://github.com/omar-abdelmoniem",
     demo: "https://linkpost-iota.vercel.app/",
     category: "Vite/React",
     tags: ["Vite", "React.js", "Tailwind CSS", "User Profiles", "Interactive Grid"]
@@ -399,7 +263,7 @@ const projects = [
     description: "A clean web application providing real-time weather details and forecasts by city.",
     detailedDescription: "Weather App retrieves current coordinates and weather data (including humidity, wind vector, UV values, and a 7-day forecast) using OpenWeatherMap REST endpoints. Includes dynamic UI animations where the background shifts matching the search city's actual time and climate conditions.",
     image: "/weather.jpg.jpg",
-    github: "https://github.com/Omar-Saleh1",
+    github: "https://github.com/omar-abdelmoniem",
     demo: "https://omar-saleh1.github.io/Weather/",
     category: "Vanilla JS",
     tags: ["HTML5", "CSS3", "JavaScript", "Weather API", "Dynamic Backgrounds"]
@@ -409,7 +273,7 @@ const projects = [
     description: "A streamlined web client for managing, organizing, and saving favorite website URLs.",
     detailedDescription: "A lightweight URL bookmarker designed for organizing websites. It features URL validation checks, real-time catalog search filtering, favicon retrieval, and persistent browser storage.",
     image: "/BookMark.jpg.jpg",
-    github: "https://github.com/Omar-Saleh1",
+    github: "https://github.com/omar-abdelmoniem",
     demo: "https://omar-saleh1.github.io/bookmark/",
     category: "Vanilla JS",
     tags: ["HTML5", "CSS3", "JavaScript", "Local Storage", "Regex Validation"]
@@ -419,97 +283,262 @@ const projects = [
     description: "A front-end authentication simulation demonstrating secure login, sign up, session management, and routing validations.",
     detailedDescription: "A client-side security demo showcasing login validations, signup credential constraints, session states, and protected client-side routes.",
     image: "/SmartSystem.jpg.jpg",
-    github: "https://github.com/Omar-Saleh1",
+    github: "https://github.com/omar-abdelmoniem",
     demo: "https://omar-saleh1.github.io/Smart-System/",
     category: "Vanilla JS",
     tags: ["HTML5", "CSS3", "JavaScript", "Validation", "Local Storage"]
   },
 ];
 
-// Count-up Animation Hook
-function useCountUp(target: number, duration: number = 1500, start: boolean = false) {
-  const [count, setCount] = useState(0);
+// Professional Experience Data
+const professionalExperience = [
+  {
+    role: "Software Developer",
+    company: "Cairo Petroleum Refining Company (CORC)",
+    credentialBadge: "Experience Certificate Available",
+    highlights: [
+      "Developed and maintained internal web applications for the company, working across frontend interfaces and backend services.",
+      "Built frontend features and integrated backend services, developing and consuming REST APIs.",
+      "Translated business requirements into working software.",
+      "Debugged and improved application functionality.",
+      "Supported frontend and backend development across the application stack.",
+    ],
+  },
+];
 
-  useEffect(() => {
-    if (!start) return;
-    let startTime: number | null = null;
-    const step = (timestamp: number) => {
-      if (!startTime) startTime = timestamp;
-      const progress = Math.min((timestamp - startTime) / duration, 1);
-      // Ease out cubic
-      const eased = 1 - Math.pow(1 - progress, 3);
-      setCount(Math.floor(eased * target));
-      if (progress < 1) requestAnimationFrame(step);
-    };
-    requestAnimationFrame(step);
-  }, [target, duration, start]);
+// Education & Certifications Data
+type EducationCredential = {
+  num: string;
+  categoryLabel: string;
+  kind: "academic" | "training" | "bootcamp";
+  institution: string;
+  program: string;
+  year?: string;
+  grade?: string;
+  partner?: string;
+  technologies?: string[];
+};
 
-  return count;
-}
+const educationCredentials: EducationCredential[] = [
+  {
+    num: "01",
+    categoryLabel: "Academic Education",
+    kind: "academic",
+    institution: "El Shorouk Academy",
+    program: "Bachelor's Degree in Business Information Systems (BIS)",
+    year: "2026",
+    grade: "Good",
+  },
+  {
+    num: "02",
+    categoryLabel: "Technical Training",
+    kind: "training",
+    institution: "Route IT Training Center",
+    program: "Full-Stack Development Diploma",
+    technologies: ["HTML", "CSS", "JavaScript", "React"],
+  },
+  {
+    num: "03",
+    categoryLabel: "Professional Bootcamp",
+    kind: "bootcamp",
+    institution: "Digitera Bootcamp",
+    program: "Front-End Development Track",
+    partner: "EraaSoft × iCareer",
+    year: "2026",
+  },
+];
 
-// Stat Item with Count-up
-function StatItem({ target, suffix, label, delay }: { target: number; suffix: string; label: string; delay: number }) {
-  const [inView, setInView] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
+// Sticky Stacking Project Card (pins while scrolling and smoothly stacks)
+function StickyProjectCard({
+  project,
+  index,
+  total,
+  containerProgress,
+  isLast,
+  onSelect,
+}: {
+  project: typeof projects[number];
+  index: number;
+  total: number;
+  containerProgress: MotionValue<number>;
+  isLast: boolean;
+  onSelect: () => void;
+}) {
+  const targetScale = Math.max(0.88, 1 - Math.max(0, total - 1 - index) * 0.02);
+  const rangeStart = index / Math.max(total, 1);
+  const scale = useTransform(containerProgress, [rangeStart, 1], [1, targetScale]);
 
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      ([entry]) => { if (entry.isIntersecting) { setInView(true); observer.disconnect(); } },
-      { threshold: 0.5 }
-    );
-    if (ref.current) observer.observe(ref.current);
-    return () => observer.disconnect();
-  }, []);
-
-  const count = useCountUp(target, 1500, inView);
+  const [mainTitle, subTitle] = project.title.includes(" – ")
+    ? project.title.split(" – ")
+    : [project.title, ""];
+  const numLabel = String(index + 1).padStart(2, "0");
+  const totalLabel = String(total).padStart(2, "0");
+  const stickyTop = 88 + Math.min(index, 6) * 10;
 
   return (
-    <motion.div
-      ref={ref}
-      initial={{ opacity: 0, y: 20 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5, delay }}
-      viewport={{ once: true }}
-      className="space-y-1"
+    <div
+      className={`sticky ${isLast ? "mb-0" : "mb-16 sm:mb-24"}`}
+      style={{ top: `${stickyTop}px`, zIndex: index + 1 }}
     >
-      <h4 className="text-3xl md:text-4xl font-extrabold bg-gradient-to-r from-red-500 to-rose-500 bg-clip-text text-transparent">
-        {count}{suffix}
-      </h4>
-      <p className="text-xs md:text-sm text-gray-400 uppercase tracking-widest font-semibold">{label}</p>
-    </motion.div>
+      <motion.div
+        style={{ scale, transformOrigin: "top center" }}
+        onClick={onSelect}
+        className="group bg-[#111114] border border-[#232329] hover:border-[#34343d] rounded-3xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 cursor-pointer shadow-[0_-18px_50px_-12px_rgba(0,0,0,0.95)] transition-colors duration-300"
+      >
+        {/* Left Browser-Mockup Preview */}
+        <div className="lg:col-span-6 bg-[#0C0C0F] border-b lg:border-b-0 lg:border-r border-[#232329] flex flex-col">
+          <div className="px-4 py-3 border-b border-[#232329]/80 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="flex items-center gap-1.5 shrink-0">
+                <span className="w-2 h-2 rounded-full bg-zinc-700" />
+                <span className="w-2 h-2 rounded-full bg-zinc-700" />
+                <span className="w-2 h-2 rounded-full bg-zinc-700" />
+              </div>
+              <span className="font-mono-tech text-[10px] text-zinc-500 truncate">
+                {mainTitle.toLowerCase()} / preview
+              </span>
+            </div>
+            <span className="font-mono-tech text-[9px] tracking-widest text-zinc-500 uppercase shrink-0">
+              {project.category}
+            </span>
+          </div>
+
+          <div className="relative h-48 sm:h-64 lg:h-[310px] w-full overflow-hidden bg-[#09090B]">
+            <img
+              src={project.image}
+              alt={project.title}
+              className="w-full h-full object-cover object-top transition-transform duration-700 group-hover:scale-[1.03]"
+            />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0C0C0F]/60 via-transparent to-transparent" />
+          </div>
+
+          <div className="px-4 py-2.5 border-t border-[#232329]/60 flex items-center justify-between font-mono-tech text-[9px] tracking-[0.15em] text-zinc-500 uppercase">
+            <span>PROJECT_{numLabel}.PREVIEW</span>
+            <span className="text-zinc-400">LIVE DEPLOYMENT</span>
+          </div>
+        </div>
+
+        {/* Right Editorial Case Study Details */}
+        <div className="lg:col-span-6 p-6 sm:p-8 lg:p-10 flex flex-col justify-between gap-5 text-left bg-[#111114]">
+          <div className="space-y-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-mono-tech text-[10px] tracking-[0.18em] text-blue-400 uppercase">
+                {numLabel} / {totalLabel} — {project.category.toUpperCase()}
+              </span>
+              <span className="font-mono-tech text-[9px] tracking-[0.15em] text-zinc-600 uppercase hidden sm:inline">
+                PINNED SCROLL
+              </span>
+            </div>
+
+            <div>
+              <h3 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#FAFAFA] group-hover:text-blue-400 transition-colors leading-snug">
+                {mainTitle}
+              </h3>
+              {subTitle && (
+                <p className="text-xs sm:text-sm font-medium text-zinc-300 mt-1">
+                  {subTitle}
+                </p>
+              )}
+            </div>
+
+            <p className="text-xs sm:text-sm text-[#A1A1AA] leading-relaxed line-clamp-3">
+              {project.description}
+            </p>
+
+            {/* Tech Stack Chips */}
+            <div className="flex flex-wrap gap-1.5 pt-1">
+              {project.tags.slice(0, 4).map((tag) => (
+                <span
+                  key={tag}
+                  className="font-mono-tech text-[10px] sm:text-[11px] text-zinc-300 bg-[#18181C] border border-[#232329] px-2.5 py-1 rounded-lg"
+                >
+                  {tag}
+                </span>
+              ))}
+              {project.tags.length > 4 && (
+                <span className="font-mono-tech text-[10px] sm:text-[11px] text-blue-400 bg-blue-500/10 border border-blue-500/20 px-2.5 py-1 rounded-lg">
+                  +{project.tags.length - 4}
+                </span>
+              )}
+            </div>
+          </div>
+
+          {/* Card Footer Actions */}
+          <div
+            className="pt-4 border-t border-[#232329]/80 flex flex-wrap items-center justify-between gap-3"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={onSelect}
+              className="bg-[#FAFAFA] hover:bg-zinc-200 text-[#09090B] font-semibold text-xs px-5 py-2.5 rounded-xl transition cursor-pointer shadow-sm"
+            >
+              View Case Study
+            </button>
+
+            <div className="flex items-center gap-4">
+              <a
+                href={project.github}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-xs font-medium text-zinc-400 hover:text-white inline-flex items-center gap-1.5 transition-colors"
+              >
+                <FaGithub className="text-sm" />
+                <span>GitHub</span>
+              </a>
+              <a
+                href={project.demo}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-xs font-medium text-zinc-200 hover:text-blue-400 inline-flex items-center gap-1 transition-colors"
+              >
+                <span>Live Demo</span>
+                <FiArrowUpRight className="text-sm" />
+              </a>
+            </div>
+          </div>
+        </div>
+      </motion.div>
+    </div>
   );
 }
 
-// Animation variants for Staggered Skills entering viewport
-const skillsContainerVariants = {
-  hidden: { opacity: 0 },
-  visible: {
-    opacity: 1,
-    transition: {
-      staggerChildren: 0.05,
-    }
-  }
-};
+// Wrapper component ensures useScroll target mounts cleanly with relative container
+function ProjectsStickyDeck({
+  items,
+  onSelectProject,
+}: {
+  items: typeof projects;
+  onSelectProject: (project: typeof projects[number]) => void;
+}) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({
+    target: containerRef,
+    offset: ["start start", "end end"],
+  });
 
-const skillItemVariants: Variants = {
-  hidden: {
-    opacity: 0,
-    x: -20,
-  },
-  visible: {
-    opacity: 1,
-    x: 0,
-    transition: {
-      type: "spring" as const,
-      stiffness: 100,
-      damping: 10,
-    },
-  },
-};
+  return (
+    <div ref={containerRef} style={{ position: "relative" }} className="relative">
+      {items.map((project, idx) => (
+        <StickyProjectCard
+          key={project.title}
+          project={project}
+          index={idx}
+          total={items.length}
+          containerProgress={scrollYProgress}
+          isLast={idx === items.length - 1}
+          onSelect={() => onSelectProject(project)}
+        />
+      ))}
+    </div>
+  );
+}
 
 export default function Portfolio() {
   const [isOpen, setIsOpen] = useState(false);
   const [activeTab, setActiveTab] = useState("All");
+  const [showAllProjects, setShowAllProjects] = useState(false);
+  const [openToolkit, setOpenToolkit] = useState<string | null>(null);
   const [selectedProject, setSelectedProject] = useState<typeof projects[number] | null>(null);
   
   // Floating Header Scrolled State
@@ -522,6 +551,17 @@ export default function Portfolio() {
     window.addEventListener("scroll", handleScroll);
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
+
+  const [showContactForm, setShowContactForm] = useState(false);
+  const [copiedEmail, setCopiedEmail] = useState(false);
+
+  const handleCopyEmail = () => {
+    if (typeof navigator !== "undefined" && navigator.clipboard) {
+      navigator.clipboard.writeText("omar.abdelmoniem.amin@gmail.com");
+      setCopiedEmail(true);
+      setTimeout(() => setCopiedEmail(false), 2000);
+    }
+  };
 
   // contact form state
   const [formData, setFormData] = useState({
@@ -539,18 +579,34 @@ export default function Portfolio() {
 
   const sendEmail = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setStatus("sending");
+    const serviceId = process.env.NEXT_PUBLIC_EMAILJS_SERVICE_ID;
+    const templateId = process.env.NEXT_PUBLIC_EMAILJS_TEMPLATE_ID;
+    const publicKey = process.env.NEXT_PUBLIC_EMAILJS_PUBLIC_KEY;
 
+    // Graceful mailto fallback if EmailJS environment keys are not configured
+    if (!serviceId || !templateId || !publicKey || serviceId === "YOUR_SERVICE_ID") {
+      const subject = encodeURIComponent(`Portfolio Inquiry from ${formData.name}`);
+      const body = encodeURIComponent(
+        `Name: ${formData.name}\nEmail: ${formData.email}\n\n${formData.message}`
+      );
+      window.location.href = `mailto:omar.abdelmoniem.amin@gmail.com?subject=${subject}&body=${body}`;
+      setStatus("success");
+      setFormData({ name: "", email: "", message: "" });
+      setTimeout(() => setStatus(""), 5000);
+      return;
+    }
+
+    setStatus("sending");
     emailjs
       .send(
-        process.env.NEXT_PUBLIC_EMAILJS_SERVICE_ID || "YOUR_SERVICE_ID", 
-        process.env.NEXT_PUBLIC_EMAILJS_TEMPLATE_ID || "YOUR_TEMPLATE_ID",
+        serviceId,
+        templateId,
         {
           from_name: formData.name,
           from_email: formData.email,
           message: formData.message,
         },
-        process.env.NEXT_PUBLIC_EMAILJS_PUBLIC_KEY || "YOUR_PUBLIC_KEY" 
+        publicKey
       )
       .then(
         () => {
@@ -572,582 +628,809 @@ export default function Portfolio() {
     ? projects
     : projects.filter(p => p.category === activeTab);
 
-  return (
-    <div className="relative min-h-screen text-gray-100 bg-grid-pattern selection:bg-red-500/20 selection:text-red-200">
-      
-      {/* Animated Canvas Particles Background */}
-      <ParticlesBackground />
-      
-      {/* Background Ambient Glowing Blobs */}
-      <div className="ambient-blob ambient-red w-[450px] h-[450px] top-[10%] left-[-100px]"></div>
-      <div className="ambient-blob ambient-rose w-[550px] h-[550px] top-[40%] right-[-150px]"></div>
-      <div className="ambient-blob ambient-orange w-[400px] h-[400px] bottom-[15%] left-[20%]"></div>
+  const displayedProjects =
+    activeTab === "All" && !showAllProjects
+      ? filteredProjects.slice(0, 6)
+      : filteredProjects;
 
-      {/* Floating Header */}
+  return (
+    <div className="relative min-h-screen bg-[#09090B] text-[#FAFAFA] bg-grid-pattern selection:bg-blue-500/20 selection:text-blue-200">
+      {/* Minimalist Top Bar */}
       <motion.nav
-        initial={{ y: -50, opacity: 0 }}
+        initial={{ y: -24, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
-        transition={{ duration: 0.6 }}
-        className={`fixed top-0 left-0 w-full z-50 transition-all duration-300 ${
-          scrolled 
-            ? "py-3 px-4 md:px-8" 
-            : "py-6 px-4 md:px-8"
+        transition={{ duration: 0.5 }}
+        className={`sticky top-0 left-0 w-full z-50 transition-all duration-300 ${
+          scrolled
+            ? "bg-[#09090B]/90 backdrop-blur-md border-b border-[#232329]"
+            : "bg-[#09090B]/70 backdrop-blur-sm border-b border-[#232329]/50"
         }`}
       >
-        <div className={`max-w-6xl mx-auto flex justify-between items-center px-6 py-3 rounded-full transition-all duration-300 ${
-          scrolled 
-            ? "glass-panel border-white/5 shadow-lg shadow-black bg-black/85" 
-            : "border-transparent bg-transparent"
-        }`}>
-          <a href="#home" className="flex items-center gap-1.5 group">
-            <span className="text-2xl font-extrabold tracking-tight bg-gradient-to-r from-red-500 via-rose-500 to-orange-500 bg-clip-text text-transparent group-hover:opacity-85 transition">
-              Omar
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 md:h-[72px] flex justify-between items-center">
+          {/* Brand Wordmark */}
+          <a href="#home" className="flex items-center gap-2.5 group">
+            <span className="font-display text-xl md:text-2xl font-extrabold tracking-tight text-[#FAFAFA] group-hover:text-blue-400 transition-colors">
+              OMAR.
             </span>
-            <span className="text-[7px] tracking-widest px-1.5 py-0.5 rounded-full bg-red-950/60 border border-red-500/40 text-red-500 font-bold uppercase">
-              Dev
+            <span className="hidden sm:inline-block font-mono-tech text-[10px] tracking-[0.16em] text-zinc-500 uppercase">
+              [FULL-STACK ENGINEER]
             </span>
           </a>
 
-          {/* Desktop Menu */}
-          <ul className="hidden md:flex gap-6 text-sm font-medium items-center">
-            {["home", "about", "skills", "projects", "contact"].map((item) => (
-              <li key={item}>
-                <a 
-                  href={`#${item}`} 
-                  className="capitalize text-gray-300 hover:text-red-500 transition-colors duration-200"
+          {/* Desktop Center Navigation */}
+          <ul className="hidden md:flex items-center gap-8 text-xs font-medium text-zinc-400">
+            {[
+              { label: "Work", href: "#projects" },
+              { label: "About", href: "#about" },
+              { label: "Stack", href: "#skills" },
+              { label: "Experience", href: "#experience" },
+              { label: "Education", href: "#education" },
+              { label: "Contact", href: "#contact" },
+            ].map((item) => (
+              <li key={item.label}>
+                <a
+                  href={item.href}
+                  className="hover:text-[#FAFAFA] transition-colors duration-200 tracking-wide"
                 >
-                  {item}
+                  {item.label}
                 </a>
               </li>
             ))}
-            <li>
-              <a
-                href="#contact"
-                className="relative inline-flex items-center justify-center p-0.5 mb-2 me-2 overflow-hidden text-xs font-semibold rounded-full group bg-gradient-to-br from-red-500 to-rose-600 hover:text-white focus:ring-2 focus:outline-none focus:ring-red-800"
-              >
-                <span className="relative px-4 py-1.5 transition-all ease-in duration-75 bg-black rounded-full group-hover:bg-opacity-0">
-                  Hire Me
-                </span>
-              </a>
-            </li>
           </ul>
 
-          {/* Mobile Menu Button */}
-          <button 
-            onClick={() => setIsOpen(!isOpen)} 
-            className="md:hidden flex items-center text-xl text-gray-300 hover:text-red-500 p-2 focus:outline-none"
-          >
-            {isOpen ? "✕" : "☰"}
-          </button>
+          {/* Right CTA + Mobile Toggle */}
+          <div className="flex items-center gap-3">
+            <a
+              href="#contact"
+              className="hidden md:inline-flex items-center gap-1.5 bg-[#FAFAFA] hover:bg-zinc-200 text-[#09090B] px-5 py-2.5 rounded-full text-xs font-semibold transition-all shadow-sm"
+            >
+              <span>Let&apos;s Talk</span>
+              <FiArrowUpRight className="text-sm" />
+            </a>
+
+            <button
+              onClick={() => setIsOpen(!isOpen)}
+              aria-label="Toggle Menu"
+              className="md:hidden flex items-center justify-center w-9 h-9 rounded-xl border border-[#232329] bg-[#111114] text-zinc-300 hover:text-white transition"
+            >
+              {isOpen ? "✕" : "☰"}
+            </button>
+          </div>
         </div>
 
         {/* Mobile Menu Drawer */}
         <AnimatePresence>
           {isOpen && (
-            <motion.div 
+            <motion.div
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: "auto" }}
               exit={{ opacity: 0, height: 0 }}
-              className="md:hidden glass-panel border-white/5 rounded-2xl mt-2 mx-4 p-5 flex flex-col gap-4 text-center bg-black/95"
+              className="md:hidden border-t border-[#232329] bg-[#09090B]/95 backdrop-blur-xl px-6 py-5 flex flex-col gap-4"
             >
-              {["home", "about", "skills", "projects", "contact"].map((item) => (
-                <a 
-                  key={item} 
-                  href={`#${item}`} 
+              {[
+                { label: "Work", href: "#projects" },
+                { label: "About", href: "#about" },
+                { label: "Stack", href: "#skills" },
+                { label: "Contact", href: "#contact" },
+              ].map((item) => (
+                <a
+                  key={item.label}
+                  href={item.href}
                   onClick={() => setIsOpen(false)}
-                  className="capitalize text-gray-300 hover:text-red-500 text-md py-1.5 transition"
+                  className="text-sm font-medium text-zinc-300 hover:text-white py-1 transition"
                 >
-                  {item}
+                  {item.label}
                 </a>
               ))}
-              <div className="h-px bg-white/5 my-1"></div>
-              <div className="flex justify-center gap-6 text-lg py-1 text-gray-400">
-                <a href="https://github.com/Omar-Saleh1" target="_blank" rel="noopener noreferrer" className="hover:text-red-500"><FaGithub /></a>
-                <a href="https://www.linkedin.com/in/omar-abdelmoniam-30313b349" target="_blank" rel="noopener noreferrer" className="hover:text-red-500"><FaLinkedin /></a>
-                <a href="mailto:os6100050@gmail.com" className="hover:text-red-500"><FaEnvelope /></a>
+              <div className="h-px bg-[#232329] my-1" />
+              <div className="flex items-center justify-between">
+                <div className="flex gap-5 text-lg text-zinc-400">
+                  <a href="https://github.com/omar-abdelmoniem" target="_blank" rel="noopener noreferrer" className="hover:text-white"><FaGithub /></a>
+                  <a href="https://www.linkedin.com/in/omar-abdelmoniam-30313b349" target="_blank" rel="noopener noreferrer" className="hover:text-white"><FaLinkedin /></a>
+                  <a href="mailto:omar.abdelmoniem.amin@gmail.com" className="hover:text-white"><FaEnvelope /></a>
+                </div>
+                <a
+                  href="#contact"
+                  onClick={() => setIsOpen(false)}
+                  className="inline-flex items-center gap-1.5 bg-[#FAFAFA] text-[#09090B] px-4 py-2 rounded-full text-xs font-semibold"
+                >
+                  <span>Let&apos;s Talk</span>
+                  <FiArrowUpRight className="text-sm" />
+                </a>
               </div>
-              <a
-                href="#contact"
-                onClick={() => setIsOpen(false)}
-                className="mt-1 bg-gradient-to-r from-red-500 to-rose-600 text-white py-2 rounded-full font-bold shadow-lg"
-              >
-                Hire Me
-              </a>
             </motion.div>
           )}
         </AnimatePresence>
       </motion.nav>
 
-      {/* Hero Section */}
-      <section
-        id="home"
-        className="relative min-h-screen py-24 flex items-center justify-center px-6 md:px-12 overflow-hidden"
-      >
-        <div className="max-w-6xl mx-auto w-full grid md:grid-cols-12 gap-12 items-center">
-          
-          {/* Info Details */}
-          <motion.div
-            initial={{ x: -60, opacity: 0 }}
-            animate={{ x: 0, opacity: 1 }}
-            transition={{ duration: 0.8 }}
-            className="md:col-span-7 flex flex-col space-y-6 text-left"
-          >
-            {/* Availability Badge */}
-            <div className="inline-flex items-center self-start gap-2 bg-red-950/30 border border-red-800/40 px-3.5 py-1.5 rounded-full text-xs font-semibold text-red-500 tracking-wider">
-              <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-red-500"></span>
-              </span>
-              AVAILABLE FOR HIRE
-            </div>
-
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-tight">
-              Hi, I am <br />
-              <span className="bg-gradient-to-r from-red-500 via-rose-500 to-orange-500 bg-clip-text text-transparent font-black">
-                Omar Abd-Almoniem Amin Mahdy
-              </span>
-            </h1>
-
-            <h3 className="text-xl sm:text-2xl text-gray-300">
-              I am a <Typewriter words={["Full-Stack Developer", "React & Node Specialist", "Database Designer"]} />
-            </h3>
-
-            <p className="text-base sm:text-lg text-gray-400 max-w-lg leading-relaxed">
-              I design and engineer responsive web applications from client components to backend APIs. Bridging design elegance with server-side performance.
-            </p>
-
-            <div className="flex gap-4 items-center flex-wrap pt-2">
-              <a 
-                href="#projects" 
-                className="bg-red-500 hover:bg-red-400 text-black font-bold px-6 py-3 rounded-full shadow-lg shadow-red-500/10 hover:shadow-red-400/30 transition duration-300 flex items-center gap-2 group"
-              >
-                View Work 
-                <FaChevronRight className="text-sm group-hover:translate-x-1 transition-transform" />
-              </a>
-              <a
-                href="/Omar_Abdelmoneim_Full_Stack_Developer_resume.pdf"
-                download
-                className="border border-white/10 px-6 py-3 rounded-full font-semibold bg-white/5 hover:bg-white/10 hover:border-white/30 transition duration-300"
-              >
-                Download CV
-              </a>
-            </div>
-
-            {/* Social Connect */}
-            <div className="flex gap-5 text-xl pt-4 text-gray-400">
-              <a href="https://github.com/Omar-Saleh1" target="_blank" rel="noopener noreferrer" className="hover:text-red-500 transition-colors duration-200"><FaGithub /></a>
-              <a href="https://www.linkedin.com/in/omar-abdelmoniam-30313b349" target="_blank" rel="noopener noreferrer" className="hover:text-red-500 transition-colors duration-200"><FaLinkedin /></a>
-              <a href="mailto:os6100050@gmail.com" className="hover:text-red-500 transition-colors duration-200"><FaEnvelope /></a>
-            </div>
-          </motion.div>
-
-          {/* Interactive Profile Frame */}
-          <motion.div
-            initial={{ x: 60, opacity: 0 }}
-            animate={{ x: 0, opacity: 1 }}
-            transition={{ duration: 0.8 }}
-            className="md:col-span-5 flex justify-center items-center"
-          >
-            <ParallaxPhoto src="/omar.jpg.png" alt="Omar photo" />
-          </motion.div>
-        </div>
-      </section>
-
-      {/* Stats Counter Row */}
-      <section className="relative py-12 bg-zinc-950/20 backdrop-blur-[2px] border-y border-white/5">
-        <div className="max-w-6xl mx-auto px-6 grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
-          <StatItem target={15} suffix="+" label="Projects Completed" delay={0} />
-          <StatItem target={2} suffix="+" label="Years Experience" delay={0.1} />
-          <StatItem target={100} suffix="%" label="Responsive Layouts" delay={0.2} />
-          <StatItem target={12} suffix="+" label="Core Technologies" delay={0.3} />
-        </div>
-      </section>
-
-      {/* About Section */}
-      <section
-        id="about"
-        className="relative py-24 px-6 md:px-12"
-      >
-        <div className="max-w-6xl mx-auto">
-          {/* Header */}
-          <div className="text-center mb-16 space-y-3">
-            <h2 className="text-3xl md:text-4xl font-extrabold tracking-tight">
-              About <span className="text-red-500">Me</span>
-            </h2>
-            <div className="w-16 h-1 bg-gradient-to-r from-red-500 to-rose-500 mx-auto rounded"></div>
-            <p className="text-gray-400 max-w-xl mx-auto text-sm">
-              Discover who I am, my development focus, and the code standards I deliver.
-            </p>
-          </div>
-
-          <div className="grid md:grid-cols-2 gap-12 items-center">
-            {/* Visual element */}
+      {/* Asymmetric Bento Hero Section */}
+      <section id="home" className="relative pt-8 sm:pt-10 pb-6 px-4 sm:px-6">
+        <div className="max-w-6xl mx-auto space-y-4 md:space-y-5">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 md:gap-5 items-stretch">
+            {/* Main Left Bento Card (8 Columns) */}
             <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
-              whileInView={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.7 }}
-              viewport={{ once: true }}
-              className="flex justify-center"
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6 }}
+              className="lg:col-span-8 bento-card rounded-3xl p-7 sm:p-10 md:p-12 flex flex-col justify-between relative overflow-hidden"
             >
-              <div className="relative group w-72 md:w-80 h-[28rem] bg-transparent">
-                <img 
-                  src="/omar.jpg.png" 
-                  alt="About me profile" 
-                  className="w-full h-full object-contain object-top transition-transform duration-700 group-hover:scale-[1.02]" 
-                />
+              {/* Subtle architectural corner sheen */}
+              <div className="pointer-events-none absolute -top-24 -right-24 w-72 h-72 rounded-full bg-blue-500/[0.06] blur-3xl" />
+
+              <div className="space-y-6 relative z-10">
+                {/* Availability Eyebrow */}
+                <div className="inline-flex items-center gap-2.5">
+                  <span className="relative flex h-2 w-2">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                    <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
+                  </span>
+                  <span className="font-mono-tech text-[10px] sm:text-[11px] tracking-[0.18em] text-zinc-400 uppercase">
+                    AVAILABLE FOR NEW PROJECTS • CAIRO, EG
+                  </span>
+                </div>
+
+                {/* Striking Display Headline with Live Typing */}
+                <HeadlineTypewriter />
+
+                {/* Continuous Role Typewriter */}
+                <div className="flex items-center gap-2 text-xs sm:text-sm font-mono-tech text-zinc-400">
+                  <span className="text-zinc-600">&gt;_</span>
+                  <Typewriter
+                    words={[
+                      "Full-Stack Developer",
+                      "Next.js & React Specialist",
+                      "Node.js & Database Architect",
+                    ]}
+                  />
+                </div>
+
+                {/* Bio Subtitle */}
+                <p className="text-sm sm:text-base text-[#A1A1AA] max-w-xl leading-relaxed">
+                  Omar Abd-Almoniem Amin Mahdy — Full-Stack Developer specializing in Next.js, React, Node.js &amp; Databases.
+                </p>
+
+                {/* Primary & Secondary CTAs */}
+                <div className="flex flex-wrap items-center gap-3 pt-1">
+                  <a
+                    href="#projects"
+                    className="bg-[#FAFAFA] hover:bg-zinc-200 text-[#09090B] font-semibold text-xs sm:text-sm px-5 sm:px-6 py-3 rounded-xl transition-all inline-flex items-center gap-2 group shadow-sm"
+                  >
+                    <span>Explore Selected Work</span>
+                    <FaArrowDown className="text-[11px] group-hover:translate-y-0.5 transition-transform" />
+                  </a>
+                  <a
+                    href="/Omar_Abdelmoneim_Full_Stack_Developer_resume.pdf"
+                    download
+                    className="bg-[#09090B]/60 hover:bg-[#18181C] text-[#FAFAFA] border border-[#232329] hover:border-[#34343d] font-medium text-xs sm:text-sm px-5 sm:px-6 py-3 rounded-xl transition-all inline-flex items-center gap-2"
+                  >
+                    <FaDownload className="text-[11px] text-zinc-400" />
+                    <span>Download Resume (PDF)</span>
+                  </a>
+                </div>
+              </div>
+
+              {/* Bottom Social Links Bar */}
+              <div className="relative z-10 flex items-center gap-5 pt-8 mt-8 border-t border-[#232329]/70">
+                <div className="flex items-center gap-4 text-base text-zinc-400">
+                  <a
+                    href="https://github.com/omar-abdelmoniem"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="GitHub"
+                    className="hover:text-white transition-colors"
+                  >
+                    <FaGithub />
+                  </a>
+                  <a
+                    href="https://www.linkedin.com/in/omar-abdelmoniam-30313b349"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="LinkedIn"
+                    className="hover:text-white transition-colors"
+                  >
+                    <FaLinkedin />
+                  </a>
+                  <a
+                    href="mailto:omar.abdelmoniem.amin@gmail.com"
+                    aria-label="Email"
+                    className="hover:text-white transition-colors"
+                  >
+                    <FaEnvelope />
+                  </a>
+                </div>
+                <span className="font-mono-tech text-[10px] tracking-[0.18em] text-zinc-600 uppercase">
+                  LINKS TO MY WORK
+                </span>
               </div>
             </motion.div>
 
-            {/* Description Text */}
-            <motion.div
-              initial={{ opacity: 0, x: 50 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.7 }}
-              viewport={{ once: true }}
-              className="space-y-6 text-gray-300 text-left"
-            >
-              <h3 className="text-2xl font-bold text-white">
-                Designing Experiences, Architecting Systems
-              </h3>
-              <p className="leading-relaxed">
-                I am a specialized <span className="text-red-500 font-semibold">Full-Stack Web Developer</span> bridging front-end aesthetics with back-end architectures. I build dynamic client interfaces using React/Next.js alongside robust Node.js / Express servers and performant database configurations (MongoDB, PostgreSQL).
-              </p>
-              <p className="leading-relaxed">
-                Whether organizing data models, structuring secure JWT token authentication workflows, deploying RESTful APIs, or optimizing Next.js server-side loading speed, I maintain clean, modular coding standards.
-              </p>
+            {/* Right Bento Stack (4 Columns) */}
+            <div className="lg:col-span-4 flex flex-col gap-4 md:gap-5">
+              {/* Portrait Bento Card */}
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.6, delay: 0.1 }}
+                className="group bento-card rounded-3xl p-6 sm:p-7 flex flex-col justify-between relative overflow-hidden min-h-[290px] sm:min-h-[320px] flex-1"
+              >
+                {/* Top Eyebrow */}
+                <span className="relative z-20 font-mono-tech text-[10px] tracking-[0.18em] text-zinc-500 uppercase">
+                  PORTRAIT // 01
+                </span>
 
-              {/* Grid Focus items */}
-              <div className="grid grid-cols-2 gap-4 pt-2">
-                {[
-                  { icon: FaCode, title: "Clean Architecture", desc: "Modular backend & client systems" },
-                  { icon: FaServer, title: "Robust Backend", desc: "Node, Express & Database models" },
-                  { icon: FaMobileAlt, title: "Responsive UIs", desc: "Fluid layouts on all viewports" },
-                  { icon: FaRocket, title: "Optimized Speed", desc: "Fast API calls & lightweight scripts" }
-                ].map((item, idx) => (
-                  <div key={idx} className="glass-panel border-white/5 p-3.5 rounded-xl flex flex-col gap-1 hover:border-red-500/20 transition-all duration-300">
-                    <item.icon className="text-red-500 text-lg mb-1" />
-                    <h5 className="font-semibold text-white text-sm">{item.title}</h5>
-                    <p className="text-[11px] text-gray-400 leading-tight">{item.desc}</p>
-                  </div>
-                ))}
-              </div>
+                {/* Studio Portrait Background */}
+                <div className="absolute right-[-10%] bottom-0 w-[72%] h-[92%] pointer-events-none select-none z-0">
+                  <img
+                    src="/omar.jpg.png"
+                    alt="Omar Abd-Almoniem Amin Mahdy"
+                    className="w-full h-full object-contain object-bottom opacity-80 grayscale contrast-115 group-hover:grayscale-0 group-hover:opacity-95 group-hover:scale-[1.03] transition-all duration-700"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-r from-[#111114] via-[#111114]/45 to-transparent" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#111114] via-transparent to-transparent" />
+                </div>
 
-              {/* Action Buttons */}
-              <div className="flex gap-4 pt-2">
-                <a
-                  href="#contact"
-                  className="bg-gradient-to-r from-red-500 to-rose-600 text-white font-bold px-6 py-2.5 rounded-full shadow-md hover:shadow-lg hover:brightness-115 transition duration-300"
-                >
-                  Hire Me
-                </a>
-                <a
-                  href="/Omar_Abdelmoneim_Full_Stack_Developer_resume.pdf"
-                  download
-                  className="border border-white/10 hover:border-red-500/30 px-6 py-2.5 rounded-full font-semibold transition bg-white/5"
-                >
-                  Download CV
-                </a>
-              </div>
-            </motion.div>
+                {/* Editorial Foreground Text */}
+                <div className="relative z-20 my-auto py-4 max-w-[65%]">
+                  <h2 className="font-display text-3xl sm:text-[2.15rem] font-bold leading-[1.05] tracking-tight text-[#FAFAFA]">
+                    Omar.
+                    <br />
+                    In focus.
+                  </h2>
+                  <p className="text-xs text-[#A1A1AA] mt-2.5 leading-relaxed">
+                    Building clean interfaces &amp; resilient backends.
+                  </p>
+                </div>
+
+                {/* Bottom Location / Timezone */}
+                <span className="relative z-20 font-mono-tech text-[10px] tracking-[0.16em] text-blue-400 uppercase">
+                  CAIRO, EGYPT / UTC+2
+                </span>
+              </motion.div>
+
+              {/* Bottom Mini-Bento Stats Row */}
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.6, delay: 0.18 }}
+                className="grid grid-cols-2 gap-4 md:gap-5"
+              >
+                <div className="bento-card rounded-3xl p-6 flex flex-col justify-between min-h-[140px]">
+                  <span className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-[#FAFAFA]">
+                    15+
+                  </span>
+                  <span className="text-xs text-[#A1A1AA] font-medium">
+                    Shipped Projects
+                  </span>
+                </div>
+                <div className="bento-card rounded-3xl p-6 flex flex-col justify-between min-h-[140px]">
+                  <span className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-[#FAFAFA]">
+                    2+ YRS
+                  </span>
+                  <span className="text-xs text-[#A1A1AA] font-medium">
+                    Production Exp.
+                  </span>
+                </div>
+              </motion.div>
+            </div>
           </div>
+
+          {/* Full-Width Horizontal Metrics Bar */}
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.25 }}
+            className="bento-card rounded-2xl px-6 py-4 flex flex-wrap items-center justify-between gap-4 text-xs text-[#A1A1AA]"
+          >
+            <div className="flex items-center gap-2">
+              <span className="font-mono-tech font-semibold text-[#FAFAFA]">15+</span>
+              <span>Projects Completed</span>
+            </div>
+            <span className="hidden sm:inline-block w-1 h-1 rounded-full bg-blue-500" />
+            <div className="flex items-center gap-2">
+              <span className="font-mono-tech font-semibold text-[#FAFAFA]">2+</span>
+              <span>Years Experience</span>
+            </div>
+            <span className="hidden sm:inline-block w-1 h-1 rounded-full bg-blue-500" />
+            <div className="flex items-center gap-2">
+              <span className="font-mono-tech font-semibold text-[#FAFAFA]">100%</span>
+              <span>Responsive Architecture</span>
+            </div>
+            <span className="hidden sm:inline-block w-1 h-1 rounded-full bg-blue-500" />
+            <div className="flex items-center gap-2">
+              <span className="font-mono-tech font-semibold text-[#FAFAFA]">12+</span>
+              <span>Core Technologies</span>
+            </div>
+          </motion.div>
         </div>
       </section>
 
-      {/* Skills Section */}
-      <section
-        id="skills"
-        className="relative py-24 px-6 md:px-12"
-      >
+      {/* Projects Section (Sticky Stacking Scroll Deck) */}
+      <section id="projects" className="relative py-20 sm:py-24 px-4 sm:px-6">
         <div className="max-w-6xl mx-auto">
-          {/* Header */}
-          <div className="text-center mb-16 space-y-3">
-            <h2 className="text-3xl md:text-4xl font-extrabold tracking-tight">
-              My <span className="text-red-500">Skills</span>
-            </h2>
-            <div className="w-16 h-1 bg-gradient-to-r from-red-500 to-rose-500 mx-auto rounded"></div>
-            <p className="text-gray-400 max-w-xl mx-auto text-sm">
-              My structured software toolbox categorized from client design to database and back-end logic.
-            </p>
-          </div>
-
-          {/* Grouped Skills Columns - Row 1 */}
-          <div className="grid md:grid-cols-3 gap-8 max-w-6xl mx-auto mb-8">
-
-            {/* Frontend Column */}
-            <div className="space-y-4">
-              <h4 className="text-sm font-bold text-red-500 border-b border-red-500/20 pb-2 uppercase tracking-widest text-left">
-                🖥️ Frontend Tech
-              </h4>
-              <motion.div 
-                variants={skillsContainerVariants}
-                initial="hidden"
-                whileInView="visible"
-                viewport={{ once: true, margin: "-50px" }}
-                className="grid grid-cols-2 gap-3"
-              >
-                {skillsData.frontend.map((skill, idx) => {
-                  const IconComp = skill.icon;
-                  return (
-                    <motion.div
-                      variants={skillItemVariants}
-                      whileHover={{ y: -3 }}
-                      key={idx}
-                      className="glass-panel glass-panel-hover border-white/5 p-3 rounded-xl flex items-center gap-2.5 shine-border cursor-default text-left"
-                    >
-                      <IconComp className={`text-xl shrink-0 ${skill.color}`} />
-                      <span className="font-semibold text-xs text-white leading-tight">{skill.name}</span>
-                    </motion.div>
-                  );
-                })}
-              </motion.div>
+          {/* Header Row with Filter Pills */}
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10 sm:mb-14">
+            <div>
+              <span className="font-mono-tech text-[10px] sm:text-[11px] tracking-[0.18em] text-blue-400 uppercase block mb-2">
+                01 // SELECTED WORK
+              </span>
+              <h2 className="font-display text-3xl sm:text-4xl md:text-[2.75rem] font-bold tracking-[-0.03em] text-[#FAFAFA]">
+                Featured Projects
+              </h2>
+              <p className="text-xs sm:text-sm text-[#A1A1AA] mt-2">
+                Scroll down to flip through each pinned project card. Click any card for full technical details.
+              </p>
             </div>
 
-            {/* Backend Column */}
-            <div className="space-y-4">
-              <h4 className="text-sm font-bold text-red-500 border-b border-red-500/20 pb-2 uppercase tracking-widest text-left">
-                ⚙️ Backend & Database
-              </h4>
-              <motion.div 
-                variants={skillsContainerVariants}
-                initial="hidden"
-                whileInView="visible"
-                viewport={{ once: true, margin: "-50px" }}
-                className="grid grid-cols-2 gap-3"
-              >
-                {skillsData.backend.map((skill, idx) => {
-                  const IconComp = skill.icon;
-                  return (
-                    <motion.div
-                      variants={skillItemVariants}
-                      whileHover={{ y: -3 }}
-                      key={idx}
-                      className="glass-panel glass-panel-hover border-white/5 p-3 rounded-xl flex items-center gap-2.5 shine-border cursor-default text-left"
-                    >
-                      <IconComp className={`text-xl shrink-0 ${skill.color}`} />
-                      <span className="font-semibold text-xs text-white leading-tight">{skill.name}</span>
-                    </motion.div>
-                  );
-                })}
-              </motion.div>
-            </div>
-
-            {/* Tools Column */}
-            <div className="space-y-4">
-              <h4 className="text-sm font-bold text-red-500 border-b border-red-500/20 pb-2 uppercase tracking-widest text-left">
-                🛠️ Tools & Operations
-              </h4>
-              <motion.div 
-                variants={skillsContainerVariants}
-                initial="hidden"
-                whileInView="visible"
-                viewport={{ once: true, margin: "-50px" }}
-                className="grid grid-cols-2 gap-3"
-              >
-                {skillsData.tools.map((skill, idx) => {
-                  const IconComp = skill.icon;
-                  return (
-                    <motion.div
-                      variants={skillItemVariants}
-                      whileHover={{ y: -3 }}
-                      key={idx}
-                      className="glass-panel glass-panel-hover border-white/5 p-3 rounded-xl flex items-center gap-2.5 shine-border cursor-default text-left"
-                    >
-                      <IconComp className={`text-xl shrink-0 ${skill.color}`} />
-                      <span className="font-semibold text-xs text-white leading-tight">{skill.name}</span>
-                    </motion.div>
-                  );
-                })}
-              </motion.div>
+            {/* Filter Tabs */}
+            <div className="inline-flex items-center flex-wrap gap-1 bg-[#111114] border border-[#232329] rounded-full p-1.5 self-start md:self-auto">
+              {categories.map((cat) => (
+                <button
+                  key={cat}
+                  onClick={() => setActiveTab(cat)}
+                  className={`px-3.5 sm:px-4 py-1.5 rounded-full text-xs font-medium transition-all duration-200 cursor-pointer ${
+                    activeTab === cat
+                      ? "bg-[#FAFAFA] text-[#09090B] font-semibold shadow-sm"
+                      : "text-zinc-400 hover:text-[#FAFAFA]"
+                  }`}
+                >
+                  {cat}
+                </button>
+              ))}
             </div>
           </div>
 
-          {/* Grouped Skills Columns - Row 2 */}
-          <div className="grid md:grid-cols-2 gap-8 max-w-6xl mx-auto">
+          {/* Sticky Stacking Deck Container */}
+          <ProjectsStickyDeck
+            key={`${activeTab}-${showAllProjects}`}
+            items={displayedProjects}
+            onSelectProject={setSelectedProject}
+          />
 
-            {/* CS Fundamentals Column */}
-            <div className="space-y-4">
-              <h4 className="text-sm font-bold text-red-500 border-b border-red-500/20 pb-2 uppercase tracking-widest text-left">
-                📚 CS Fundamentals
-              </h4>
-              <motion.div 
-                variants={skillsContainerVariants}
-                initial="hidden"
-                whileInView="visible"
-                viewport={{ once: true, margin: "-50px" }}
-                className="grid grid-cols-2 sm:grid-cols-4 gap-3"
-              >
-                {skillsData.cs.map((skill, idx) => {
-                  const IconComp = skill.icon;
-                  return (
-                    <motion.div
-                      variants={skillItemVariants}
-                      whileHover={{ y: -3 }}
-                      key={idx}
-                      className="glass-panel glass-panel-hover border-white/5 p-3 rounded-xl flex flex-col items-center justify-center gap-2 shine-border cursor-default text-center"
-                    >
-                      <IconComp className={`text-2xl ${skill.color}`} />
-                      <span className="font-semibold text-[10px] text-white leading-tight">{skill.name}</span>
-                    </motion.div>
-                  );
-                })}
-              </motion.div>
-            </div>
-
-            {/* AI & Modern Integration Column */}
-            <div className="space-y-4">
-              <h4 className="text-sm font-bold text-red-500 border-b border-red-500/20 pb-2 uppercase tracking-widest text-left">
-                🤖 AI & Modern Integration
-              </h4>
-              <p className="text-[10px] text-gray-500 uppercase tracking-widest mb-2">4 Specializations</p>
-              <motion.div 
-                variants={skillsContainerVariants}
-                initial="hidden"
-                whileInView="visible"
-                viewport={{ once: true, margin: "-50px" }}
-                className="grid grid-cols-2 gap-3"
-              >
-                {skillsData.ai.map((skill, idx) => {
-                  const IconComp = skill.icon;
-                  return (
-                    <motion.div
-                      variants={skillItemVariants}
-                      whileHover={{ y: -3, scale: 1.02 }}
-                      key={idx}
-                      className="relative glass-panel glass-panel-hover border-violet-500/10 hover:border-violet-500/30 p-4 rounded-xl flex flex-col items-center justify-center gap-2 shine-border cursor-default text-center overflow-hidden"
-                    >
-                      <div className="absolute inset-0 bg-gradient-to-br from-violet-950/20 to-transparent rounded-xl pointer-events-none"></div>
-                      <IconComp className={`text-2xl relative z-10 ${skill.color}`} />
-                      <span className="font-bold text-[11px] text-white relative z-10 leading-tight">{skill.name}</span>
-                    </motion.div>
-                  );
-                })}
-              </motion.div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Projects Section */}
-      <section
-        id="projects"
-        className="relative py-24 px-6 md:px-12"
-      >
-        <div className="max-w-6xl mx-auto">
-          {/* Header */}
-          <div className="text-center mb-12 space-y-3">
-            <h2 className="text-3xl md:text-4xl font-extrabold tracking-tight">
-              My <span className="text-red-500">Projects</span>
-            </h2>
-            <div className="w-16 h-1 bg-gradient-to-r from-red-500 to-rose-500 mx-auto rounded"></div>
-            <p className="text-gray-400 max-w-xl mx-auto text-sm">
-              A curated archive of web applications I built. Click any card to see a detailed technical description.
-            </p>
-          </div>
-
-          {/* Filter Tabs */}
-          <div className="flex justify-center items-center flex-wrap gap-2.5 mb-12 max-w-md mx-auto">
-            {categories.map((cat) => (
+          {/* Show All / Collapse Toggle + Quick Skip */}
+          <div className="mt-10 flex flex-wrap items-center justify-between gap-4 pt-6 border-t border-[#232329]/70">
+            {activeTab === "All" && filteredProjects.length > 6 ? (
               <button
-                key={cat}
-                onClick={() => setActiveTab(cat)}
-                className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all duration-300 border ${
-                  activeTab === cat 
-                    ? "bg-red-500 border-red-500 text-black shadow-md shadow-red-500/10" 
-                    : "border-white/10 bg-white/5 hover:bg-white/10 hover:border-white/20 text-gray-300"
-                }`}
+                type="button"
+                onClick={() => setShowAllProjects((prev) => !prev)}
+                className="inline-flex items-center gap-2 bg-[#111114] hover:bg-[#18181C] border border-[#232329] hover:border-zinc-500 text-[#FAFAFA] font-mono-tech text-xs px-5 py-2.5 rounded-full transition cursor-pointer"
               >
-                {cat}
+                <span>
+                  {showAllProjects
+                    ? "Show Top 6 Featured"
+                    : `Show All ${filteredProjects.length} Projects (+${filteredProjects.length - 6} archive)`}
+                </span>
               </button>
+            ) : (
+              <span className="font-mono-tech text-[10px] tracking-[0.16em] text-zinc-500 uppercase">
+                SHOWING {displayedProjects.length} PROJECT{displayedProjects.length === 1 ? "" : "S"}
+              </span>
+            )}
+
+            <a
+              href="#experience"
+              className="inline-flex items-center gap-1.5 font-mono-tech text-[11px] tracking-[0.14em] text-zinc-400 hover:text-blue-400 uppercase transition-colors"
+            >
+              <span>Skip to Experience</span>
+              <FaArrowDown className="text-[10px]" />
+            </a>
+          </div>
+        </div>
+      </section>
+
+      {/* About Section (02 // THE ENGINEER) */}
+      <section id="about" className="relative py-20 sm:py-28 px-4 sm:px-6">
+        <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
+          {/* Left Editorial Narrative */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.55 }}
+            className="lg:col-span-6 space-y-5 text-left"
+          >
+            <span className="font-mono-tech text-[10px] sm:text-[11px] tracking-[0.18em] text-blue-400 uppercase block">
+              02 // THE ENGINEER
+            </span>
+
+            <h2 className="font-display text-3xl sm:text-4xl lg:text-[3rem] font-bold tracking-[-0.03em] leading-[1.08] text-[#FAFAFA]">
+              Clarity at every layer.
+            </h2>
+
+            <p className="text-lg sm:text-xl font-semibold text-zinc-200 leading-snug max-w-md pt-1">
+              Good software should feel simple. The work behind it rarely is.
+            </p>
+
+            <p className="text-sm text-[#A1A1AA] leading-relaxed max-w-lg">
+              I care about the space where interface decisions meet system decisions. Clear boundaries. Thoughtful interactions. Software that makes sense to the people who use it—and the people who maintain it.
+            </p>
+          </motion.div>
+
+          {/* Right Numbered Principles */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.55, delay: 0.1 }}
+            className="lg:col-span-6 space-y-7 lg:pt-8 text-left"
+          >
+            {[
+              {
+                num: "01",
+                title: "Start with the problem",
+                desc: "Understand the constraints before choosing the tools.",
+              },
+              {
+                num: "02",
+                title: "Make the complex clear",
+                desc: "Build explicit contracts and considered interfaces.",
+              },
+              {
+                num: "03",
+                title: "Leave it better",
+                desc: "Favor readable systems over clever shortcuts.",
+              },
+            ].map((item) => (
+              <div key={item.num} className="flex items-start gap-5 group">
+                <span className="font-mono-tech text-xs text-blue-400 pt-1 shrink-0">
+                  {item.num}
+                </span>
+                <div className="space-y-1">
+                  <h3 className="font-display text-base sm:text-lg font-semibold text-[#FAFAFA] group-hover:text-blue-400 transition-colors">
+                    {item.title}
+                  </h3>
+                  <p className="text-xs sm:text-sm text-[#A1A1AA] leading-relaxed">
+                    {item.desc}
+                  </p>
+                </div>
+              </div>
             ))}
+          </motion.div>
+        </div>
+      </section>
+
+      {/* Toolkit / Skills Section (03 // TOOLKIT) */}
+      <section id="skills" className="relative py-20 sm:py-24 px-4 sm:px-6">
+        <div className="max-w-6xl mx-auto">
+          {/* Header Row */}
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10 sm:mb-12">
+            <div>
+              <span className="font-mono-tech text-[10px] sm:text-[11px] tracking-[0.18em] text-blue-400 uppercase block mb-2">
+                03 // TOOLKIT
+              </span>
+              <h2 className="font-display text-3xl sm:text-4xl lg:text-[2.75rem] font-bold tracking-[-0.03em] text-[#FAFAFA]">
+                The right tool. Not every tool.
+              </h2>
+            </div>
+
+            <p className="text-xs sm:text-sm text-[#A1A1AA]">
+              A focused, end-to-end toolkit.
+            </p>
           </div>
 
-          {/* Filterable Grid */}
-          <motion.div 
-            layout 
-            className="grid md:grid-cols-2 lg:grid-cols-3 gap-8 w-full max-w-6xl mx-auto"
-          >
-            <AnimatePresence mode="popLayout">
-              {filteredProjects.map((project, idx) => (
+          {/* 3 Expandable Pillar Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5 items-start">
+            {[
+              {
+                id: "interface",
+                num: "01",
+                title: "Interface",
+                stackLine: "React · Next.js · TypeScript",
+                desc: "Accessible, responsive product experiences.",
+                items: [
+                  ...skillsData.frontend,
+                  skillsData.ai[3],
+                ],
+              },
+              {
+                id: "application",
+                num: "02",
+                title: "Application",
+                stackLine: "Node.js · Express · REST APIs",
+                desc: "Clear contracts and maintainable services.",
+                items: [
+                  skillsData.backend[0],
+                  skillsData.backend[1],
+                  skillsData.backend[4],
+                  skillsData.ai[0],
+                  skillsData.ai[1],
+                  skillsData.ai[2],
+                ],
+              },
+              {
+                id: "infrastructure",
+                num: "03",
+                title: "Infrastructure",
+                stackLine: "MongoDB · PostgreSQL · Docker",
+                desc: "Data, delivery, and CS foundations.",
+                items: [
+                  skillsData.backend[2],
+                  skillsData.backend[3],
+                  ...skillsData.tools,
+                  ...skillsData.cs,
+                ],
+              },
+            ].map((pillar, idx) => {
+              const isExpanded = openToolkit === pillar.id;
+              return (
                 <motion.div
-                  layout
-                  initial={{ opacity: 0, scale: 0.95 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.95 }}
-                  transition={{ duration: 0.4 }}
-                  key={project.title}
-                  onClick={() => setSelectedProject(project)}
-                  className="group relative flex flex-col h-full rounded-2xl overflow-hidden glass-panel border-white/5 hover:border-red-500/20 transition-all duration-300 hover:shadow-2xl hover:shadow-red-950/10 cursor-pointer"
+                  initial={{ opacity: 0, y: 16 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ duration: 0.4, delay: idx * 0.08 }}
+                  key={pillar.id}
+                  onClick={() => setOpenToolkit(isExpanded ? null : pillar.id)}
+                  className={`bento-card rounded-2xl p-6 sm:p-7 text-left cursor-pointer transition-all ${
+                    isExpanded ? "border-blue-500/40 bg-[#141418]" : ""
+                  }`}
                 >
-                  {/* Image Holder */}
-                  <div className="relative h-48 w-full overflow-hidden bg-zinc-950 border-b border-white/5">
-                    <img 
-                      src={project.image} 
-                      alt={project.title} 
-                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" 
-                    />
-                    {/* Hover Link Overlay */}
-                    <div className="absolute inset-0 bg-black/85 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col items-center justify-center gap-2">
-                      <span className="text-[10px] font-bold text-red-500 tracking-wider">CLICK TO VIEW DETAILS</span>
-                      <div className="flex gap-4 mt-2" onClick={(e) => e.stopPropagation()}>
-                        <a 
-                          href={project.github} 
-                          target="_blank" 
-                          rel="noopener noreferrer"
-                          className="bg-white/10 hover:bg-white/20 hover:text-red-500 border border-white/20 p-2.5 rounded-full text-lg text-white transition duration-200"
-                          title="View Github Repo"
-                        >
-                          <FaGithub />
-                        </a>
-                        <a 
-                          href={project.demo} 
-                          target="_blank" 
-                          rel="noopener noreferrer"
-                          className="bg-red-500 hover:bg-red-400 text-black p-2.5 rounded-full text-lg transition duration-200"
-                          title="View Live Site"
-                        >
-                          <FaRocket />
-                        </a>
-                      </div>
+                  {/* Top Row: Number + Expand Icon */}
+                  <div className="flex items-center justify-between mb-6">
+                    <span className="font-mono-tech text-[11px] text-blue-400">
+                      {pillar.num}
+                    </span>
+                    <button
+                      type="button"
+                      aria-label={`Toggle ${pillar.title} stack`}
+                      className="text-zinc-500 hover:text-white transition-colors"
+                    >
+                      {isExpanded ? (
+                        <FiMinus className="text-sm" />
+                      ) : (
+                        <FiPlus className="text-sm" />
+                      )}
+                    </button>
+                  </div>
+
+                  {/* Pillar Title & Summary */}
+                  <h3 className="font-display text-xl sm:text-2xl font-bold text-[#FAFAFA] mb-2.5">
+                    {pillar.title}
+                  </h3>
+                  <p className="font-mono-tech text-xs text-zinc-300 mb-3">
+                    {pillar.stackLine}
+                  </p>
+                  <p className="text-xs text-[#A1A1AA] leading-relaxed">
+                    {pillar.desc}
+                  </p>
+
+                  {/* Expandable Full Skill Badges */}
+                  <AnimatePresence>
+                    {isExpanded && (
+                      <motion.div
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: "auto" }}
+                        exit={{ opacity: 0, height: 0 }}
+                        transition={{ duration: 0.25 }}
+                        className="overflow-hidden"
+                      >
+                        <div className="pt-5 mt-5 border-t border-[#232329] flex flex-wrap gap-2">
+                          {pillar.items.map((skill) => {
+                            const IconComp = skill.icon;
+                            return (
+                              <span
+                                key={skill.name}
+                                className="inline-flex items-center gap-1.5 bg-[#09090B] border border-[#232329] px-2.5 py-1 rounded-lg text-[11px] font-mono-tech text-zinc-200"
+                              >
+                                <IconComp className={`text-xs ${skill.color}`} />
+                                <span>{skill.name}</span>
+                              </span>
+                            );
+                          })}
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </motion.div>
+              );
+            })}
+          </div>
+
+          <p className="mt-5 font-mono-tech text-[10px] tracking-[0.16em] text-zinc-600 uppercase">
+            END-TO-END STACK — CLICK (+) TO INSPECT ALL TECHNOLOGIES
+          </p>
+        </div>
+      </section>
+
+      {/* Section 04 — Professional Experience */}
+      <section id="experience" className="relative py-20 sm:py-24 px-4 sm:px-6">
+        <div className="max-w-6xl mx-auto">
+          {/* Header Row */}
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10 sm:mb-12">
+            <div>
+              <span className="font-mono-tech text-[10px] sm:text-[11px] tracking-[0.18em] text-blue-400 uppercase block mb-2">
+                04 // PROFESSIONAL EXPERIENCE
+              </span>
+              <h2 className="font-display text-3xl sm:text-4xl lg:text-[2.75rem] font-bold tracking-[-0.03em] text-[#FAFAFA]">
+                Industry Experience.
+              </h2>
+            </div>
+
+            <p className="text-xs sm:text-sm text-[#A1A1AA]">
+              Building production internal systems end-to-end.
+            </p>
+          </div>
+
+          {/* Experience Cards */}
+          <div className="space-y-6">
+            {professionalExperience.map((exp, idx) => (
+              <motion.div
+                key={exp.company}
+                initial={{ opacity: 0, y: 18 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.45, delay: idx * 0.08 }}
+                className="bento-card rounded-3xl p-6 sm:p-8 lg:p-10 text-left"
+              >
+                {/* Top Header */}
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-[#232329]">
+                  <div className="flex items-start gap-4">
+                    <div className="w-11 h-11 rounded-xl bg-[#09090B] border border-[#232329] flex items-center justify-center text-blue-400 shrink-0 mt-0.5">
+                      <FiBriefcase className="text-lg" />
+                    </div>
+                    <div>
+                      <h3 className="font-display text-2xl sm:text-3xl font-bold text-[#FAFAFA] tracking-tight">
+                        {exp.role}
+                      </h3>
+                      <p className="text-sm sm:text-base font-medium text-blue-400 mt-1">
+                        {exp.company}
+                      </p>
                     </div>
                   </div>
 
-                  {/* Body Content */}
-                  <div className="p-5 flex flex-col flex-grow text-left">
-                    <span className="text-[10px] uppercase font-bold tracking-widest text-red-500 mb-1.5 inline-block">
-                      {project.category}
-                    </span>
-                    <h4 className="text-lg font-bold text-white mb-2 leading-tight group-hover:text-red-400 transition duration-200">
-                      {project.title}
-                    </h4>
-                    <p className="text-xs text-gray-400 mb-4 line-clamp-3 leading-relaxed">
-                      {project.description}
-                    </p>
+                  <span className="inline-flex items-center gap-2 self-start md:self-auto font-mono-tech text-[10px] tracking-[0.14em] uppercase px-3.5 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-400 shrink-0">
+                    <FiCheckCircle className="text-xs" />
+                    <span>{exp.credentialBadge}</span>
+                  </span>
+                </div>
 
-                    {/* Tech Tags */}
-                    <div className="flex flex-wrap gap-1.5 mt-auto">
-                      {project.tags.slice(0, 3).map((tag, tagIdx) => (
-                        <span 
-                          key={tagIdx} 
-                          className="text-[9px] font-semibold text-gray-400 px-2 py-0.5 rounded-md bg-white/5 border border-white/5"
+                {/* Highlights List */}
+                <ul className="pt-6 space-y-3.5">
+                  {exp.highlights.map((point, pIdx) => (
+                    <li key={pIdx} className="flex items-start gap-4">
+                      <span className="font-mono-tech text-xs text-blue-400 pt-1 shrink-0">
+                        {String(pIdx + 1).padStart(2, "0")}
+                      </span>
+                      <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed">
+                        {point}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Section 05 — Education & Certifications */}
+      <section id="education" className="relative py-20 sm:py-24 px-4 sm:px-6">
+        <div className="max-w-6xl mx-auto">
+          {/* Header Row */}
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-12">
+            <div>
+              <span className="font-mono-tech text-[10px] sm:text-[11px] tracking-[0.18em] text-blue-400 uppercase block mb-2">
+                05 // EDUCATION &amp; CERTIFICATIONS
+              </span>
+              <h2 className="font-display text-3xl sm:text-4xl lg:text-[2.75rem] font-bold tracking-[-0.03em] text-[#FAFAFA]">
+                Academic Foundation &amp; Training.
+              </h2>
+            </div>
+
+            <p className="text-xs sm:text-sm text-[#A1A1AA] max-w-md leading-relaxed">
+              2026 Business Information Systems graduate with practical Full-Stack Development training and a strong interest in Full-Stack Software Engineering.
+            </p>
+          </div>
+
+          {/* Editorial Vertical Timeline */}
+          <div className="relative pl-6 sm:pl-9 space-y-5 before:content-[''] before:absolute before:left-[9px] sm:before:left-[11px] before:top-4 before:bottom-4 before:w-px before:bg-[#232329]">
+            {educationCredentials.map((item, idx) => {
+              const IconComp =
+                item.kind === "academic"
+                  ? FaGraduationCap
+                  : item.kind === "training"
+                  ? FaCode
+                  : FiAward;
+
+              const badgeStyle =
+                item.kind === "academic"
+                  ? "bg-emerald-500/10 border-emerald-500/25 text-emerald-400"
+                  : item.kind === "training"
+                  ? "bg-blue-500/10 border-blue-500/25 text-blue-400"
+                  : "bg-[#18181C] border-[#2A2A32] text-zinc-300";
+
+              const dotStyle =
+                item.kind === "academic"
+                  ? "bg-emerald-500 ring-4 ring-emerald-500/15"
+                  : "bg-blue-500 ring-4 ring-blue-500/15";
+
+              return (
+                <motion.div
+                  key={item.num}
+                  initial={{ opacity: 0, y: 18 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ duration: 0.4, delay: idx * 0.08 }}
+                  className="relative"
+                >
+                  {/* Timeline Rail Node */}
+                  <span
+                    className={`absolute -left-6 sm:-left-9 top-8 w-2.5 h-2.5 rounded-full ${dotStyle} translate-x-[4.5px] sm:translate-x-[6.5px]`}
+                  />
+
+                  {/* Clean Editorial Credential Card */}
+                  <div className="bento-card rounded-2xl p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
+                    {/* Left: Category + Institution + Program */}
+                    <div className="space-y-3.5 text-left">
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <span className="font-mono-tech text-xs text-blue-400">
+                          {item.num}
+                        </span>
+                        <span
+                          className={`font-mono-tech text-[10px] tracking-[0.14em] uppercase px-2.5 py-0.5 rounded-full border ${badgeStyle}`}
                         >
-                          {tag}
+                          {item.categoryLabel}
                         </span>
-                      ))}
-                      {project.tags.length > 3 && (
-                        <span className="text-[9px] font-semibold text-red-500 px-2 py-0.5 rounded-md bg-red-950/20 border border-red-500/20">
-                          +{project.tags.length - 3} more
-                        </span>
+                        {item.year && (
+                          <span className="inline-flex items-center gap-1.5 font-mono-tech text-[10px] tracking-[0.12em] text-zinc-400 bg-[#09090B] border border-[#232329] px-2.5 py-0.5 rounded-full">
+                            <FiCalendar className="text-[10px] text-zinc-500" />
+                            <span>{item.year}</span>
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="flex items-start gap-3.5">
+                        <div className="w-10 h-10 rounded-xl bg-[#09090B] border border-[#232329] flex items-center justify-center text-blue-400 shrink-0 mt-0.5">
+                          <IconComp className="text-base" />
+                        </div>
+                        <div>
+                          <h3 className="font-display text-xl sm:text-2xl font-bold text-[#FAFAFA] tracking-tight">
+                            {item.institution}
+                          </h3>
+                          <p className="text-sm sm:text-base font-medium text-zinc-200 mt-1">
+                            {item.program}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Right: Grade / Partner / Technologies */}
+                    <div className="flex flex-wrap md:justify-end items-center gap-2.5 pl-[54px] md:pl-0 shrink-0">
+                      {item.grade && (
+                        <div className="font-mono-tech text-xs text-zinc-300 bg-[#18181C] border border-[#232329] px-3.5 py-1.5 rounded-lg">
+                          Grade: <span className="text-[#FAFAFA] font-semibold">{item.grade}</span>
+                        </div>
+                      )}
+                      {item.year && item.kind === "academic" && (
+                        <div className="font-mono-tech text-xs text-zinc-400 bg-[#09090B] border border-[#232329] px-3.5 py-1.5 rounded-lg">
+                          Graduation: <span className="text-zinc-200">{item.year}</span>
+                        </div>
+                      )}
+                      {item.partner && (
+                        <div className="font-mono-tech text-xs text-zinc-300 bg-[#18181C] border border-[#232329] px-3.5 py-1.5 rounded-lg">
+                          {item.partner}
+                        </div>
+                      )}
+                      {item.technologies && (
+                        <div className="flex flex-wrap gap-1.5">
+                          {item.technologies.map((tech) => (
+                            <span
+                              key={tech}
+                              className="font-mono-tech text-[11px] text-zinc-300 bg-[#18181C] border border-[#232329] px-3 py-1 rounded-lg"
+                            >
+                              {tech}
+                            </span>
+                          ))}
+                        </div>
                       )}
                     </div>
                   </div>
                 </motion.div>
-              ))}
-            </AnimatePresence>
-          </motion.div>
+              );
+            })}
+          </div>
         </div>
       </section>
 
-      {/* Project Details Modal */}
+      {/* Project Case Study Modal */}
       <AnimatePresence>
         {selectedProject && (
           <motion.div
@@ -1158,80 +1441,90 @@ export default function Portfolio() {
             onClick={() => setSelectedProject(null)}
           >
             <motion.div
-              initial={{ scale: 0.9, y: 30 }}
+              initial={{ scale: 0.94, y: 24 }}
               animate={{ scale: 1, y: 0 }}
-              exit={{ scale: 0.9, y: 30 }}
-              transition={{ type: "spring", damping: 25, stiffness: 200 }}
-              className="relative w-full max-w-2xl overflow-y-auto max-h-[90vh] rounded-3xl glass-panel border-white/10 bg-zinc-950 p-6 md:p-8 flex flex-col gap-6"
+              exit={{ scale: 0.94, y: 24 }}
+              transition={{ type: "spring", damping: 26, stiffness: 220 }}
+              className="relative w-full max-w-2xl overflow-y-auto max-h-[90vh] rounded-3xl bg-[#111114] border border-[#232329] p-6 md:p-8 flex flex-col gap-6 shadow-2xl"
               onClick={(e) => e.stopPropagation()}
             >
               {/* Close Button */}
               <button
                 onClick={() => setSelectedProject(null)}
-                className="absolute top-5 right-5 text-gray-400 hover:text-red-500 text-xl w-8 h-8 flex items-center justify-center rounded-full hover:bg-white/5 transition"
+                aria-label="Close modal"
+                className="absolute top-5 right-5 text-zinc-400 hover:text-white text-sm w-8 h-8 flex items-center justify-center rounded-full border border-[#232329] bg-[#18181C] hover:border-zinc-500 transition cursor-pointer"
               >
                 ✕
               </button>
-              
+
               {/* Project Image */}
-              <div className="relative h-48 sm:h-64 w-full rounded-2xl overflow-hidden border border-white/5 bg-black mt-2">
-                <img 
-                  src={selectedProject.image} 
-                  alt={selectedProject.title} 
-                  className="w-full h-full object-cover" 
+              <div className="relative h-52 sm:h-64 w-full rounded-2xl overflow-hidden border border-[#232329] bg-[#09090B] mt-2">
+                <img
+                  src={selectedProject.image}
+                  alt={selectedProject.title}
+                  className="w-full h-full object-cover object-top"
                 />
               </div>
-              
+
               {/* Content details */}
-              <div className="text-left space-y-4">
+              <div className="text-left space-y-5">
                 <div>
-                  <span className="text-[10px] uppercase font-bold tracking-widest text-red-500 mb-1 inline-block">
+                  <span className="font-mono-tech text-[10px] uppercase tracking-[0.18em] text-blue-400 mb-1.5 inline-block">
                     {selectedProject.category}
                   </span>
-                  <h3 className="text-2xl font-black text-white leading-tight">
+                  <h3 className="font-display text-2xl sm:text-3xl font-bold text-[#FAFAFA] leading-tight">
                     {selectedProject.title}
                   </h3>
                 </div>
 
-                <div className="h-px bg-white/5"></div>
-                
-                <div className="space-y-3">
-                  <h5 className="text-xs uppercase tracking-widest font-bold text-gray-400">Technical Overview</h5>
-                  <p className="text-sm text-gray-300 leading-relaxed font-light">
+                <div className="h-px bg-[#232329]" />
+
+                <div className="space-y-2.5">
+                  <h5 className="font-mono-tech text-[10px] uppercase tracking-[0.18em] text-zinc-400">
+                    Technical Overview
+                  </h5>
+                  <p className="text-sm text-zinc-300 leading-relaxed">
                     {selectedProject.detailedDescription}
                   </p>
                 </div>
 
-                <div className="space-y-3">
-                  <h5 className="text-xs uppercase tracking-widest font-bold text-gray-400">Stack & Architecture</h5>
-                  <div className="flex flex-wrap gap-1.5">
+                <div className="space-y-2.5">
+                  <h5 className="font-mono-tech text-[10px] uppercase tracking-[0.18em] text-zinc-400">
+                    Stack &amp; Architecture
+                  </h5>
+                  <div className="flex flex-wrap gap-2">
                     {selectedProject.tags.map((tag) => (
-                      <span key={tag} className="text-[10px] font-semibold text-gray-300 px-3 py-1 rounded-full bg-white/5 border border-white/5">
+                      <span
+                        key={tag}
+                        className="font-mono-tech text-[11px] text-zinc-300 px-3 py-1 rounded-lg bg-[#18181C] border border-[#232329]"
+                      >
                         {tag}
                       </span>
                     ))}
                   </div>
                 </div>
 
-                <div className="h-px bg-white/5 pt-2"></div>
-                
+                <div className="h-px bg-[#232329]" />
+
                 {/* Modal Links */}
-                <div className="flex flex-col sm:flex-row gap-3 pt-2">
+                <div className="flex flex-col sm:flex-row gap-3 pt-1">
                   <a
                     href={selectedProject.github}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex-1 bg-white/5 hover:bg-white/10 border border-white/10 text-white font-bold py-3 rounded-xl transition flex items-center justify-center gap-2 text-sm"
+                    className="flex-1 bg-[#18181C] hover:bg-[#232329] border border-[#232329] text-[#FAFAFA] font-semibold py-3 rounded-xl transition flex items-center justify-center gap-2 text-xs sm:text-sm"
                   >
-                    <FaGithub /> GitHub Repository
+                    <FaGithub />
+                    <span>Source Code (GitHub)</span>
                   </a>
                   <a
                     href={selectedProject.demo}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex-1 bg-red-500 hover:bg-red-400 text-black font-bold py-3 rounded-xl transition flex items-center justify-center gap-2 text-sm"
+                    className="flex-1 bg-[#FAFAFA] hover:bg-zinc-200 text-[#09090B] font-semibold py-3 rounded-xl transition flex items-center justify-center gap-2 text-xs sm:text-sm"
                   >
-                    <FaRocket /> Launch Live Project
+                    <span>Launch Live Project</span>
+                    <FiArrowUpRight className="text-base" />
                   </a>
                 </div>
               </div>
@@ -1240,195 +1533,307 @@ export default function Portfolio() {
         )}
       </AnimatePresence>
 
-      {/* Contact Section */}
-      <section
-        id="contact"
-        className="relative py-24 px-6 md:px-12"
-      >
+      {/* Section 06 — Start A Conversation (Contact) & Footer */}
+      <section id="contact" className="relative pt-24 sm:pt-32 pb-16 px-4 sm:px-6">
         <div className="max-w-6xl mx-auto">
-          {/* Header */}
-          <div className="text-center mb-16 space-y-3">
-            <h2 className="text-3xl md:text-4xl font-extrabold tracking-tight">
-              Get In <span className="text-red-500">Touch</span>
-            </h2>
-            <div className="w-16 h-1 bg-gradient-to-r from-red-500 to-rose-500 mx-auto rounded"></div>
-            <p className="text-gray-400 max-w-xl mx-auto text-sm">
-              Have an opening, an interesting project to share, or just want to say hi? Write a note!
-            </p>
-          </div>
-
-          <div className="grid md:grid-cols-12 gap-12 items-stretch max-w-5xl mx-auto">
-            {/* Quick Details Card */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+            {/* Left Editorial Headline */}
             <motion.div
-              initial={{ opacity: 0, x: -30 }}
-              whileInView={{ opacity: 1, x: 0 }}
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
-              transition={{ duration: 0.6 }}
-              className="md:col-span-5 flex flex-col justify-between glass-panel border-white/5 p-6 md:p-8 rounded-2xl text-left bg-gradient-to-br from-black via-zinc-950 to-black"
+              transition={{ duration: 0.55 }}
+              className="lg:col-span-7 text-left space-y-4"
             >
-              <div className="space-y-6">
-                <h4 className="text-xl font-bold text-white mb-2">Contact Information</h4>
-                <p className="text-xs text-gray-400 leading-relaxed">
-                  Feel free to send a message directly using the email client or the secure contact form. I will respond to you within 24 hours.
-                </p>
+              <span className="font-mono-tech text-[10px] sm:text-[11px] tracking-[0.18em] text-blue-400 uppercase block">
+                06 // START A CONVERSATION
+              </span>
 
-                <div className="space-y-4 pt-2">
-                  {[
-                    { title: "Direct Mail", value: "os6100050@gmail.com", href: "mailto:os6100050@gmail.com", icon: FaEnvelope },
-                    { title: "LinkedIn Network", value: "Omar Abd-Almoniem Amin Mahdy", href: "https://www.linkedin.com/in/omar-abdelmoniam-30313b349", icon: FaLinkedin },
-                    { title: "GitHub Hub", value: "github.com/Omar-Saleh1", href: "https://github.com/Omar-Saleh1", icon: FaGithub }
-                  ].map((info, idx) => (
-                    <a 
-                      href={info.href} 
-                      target="_blank"
-                      rel="noopener noreferrer" 
-                      key={idx} 
-                      className="flex items-center gap-4 group p-2.5 rounded-xl hover:bg-white/5 border border-transparent hover:border-white/5 transition"
-                    >
-                      <div className="p-2.5 rounded-lg bg-zinc-950 border border-white/5 text-red-500 group-hover:text-white transition">
-                        <info.icon className="text-md" />
-                      </div>
-                      <div>
-                        <h6 className="text-[10px] text-gray-400 uppercase tracking-widest font-semibold">{info.title}</h6>
-                        <p className="text-sm font-semibold text-white group-hover:text-red-500 transition-colors">{info.value}</p>
-                      </div>
-                    </a>
-                  ))}
-                </div>
-              </div>
+              <h2 className="font-display text-4xl sm:text-5xl lg:text-[3.5rem] font-bold tracking-[-0.03em] leading-[1.06] text-[#FAFAFA]">
+                Have a hard problem?
+                <br />
+                Let&apos;s make it simple.
+              </h2>
 
-              <div className="border-t border-white/5 pt-5 mt-6 text-gray-500 text-xs flex items-center justify-between">
-                <span>Location: Cairo, Egypt</span>
-                <span className="flex items-center gap-1.5">
-                  <span className="h-1.5 w-1.5 rounded-full bg-red-500 animate-pulse"></span>
-                  Glow Zone
-                </span>
-              </div>
+              <p className="text-sm sm:text-base text-[#A1A1AA] pt-1">
+                A thoughtful product starts with a good conversation.
+              </p>
             </motion.div>
 
-            {/* Email Form Panel */}
+            {/* Right Electric Cobalt Pill CTA & Quick Details */}
             <motion.div
-              initial={{ opacity: 0, x: 30 }}
-              whileInView={{ opacity: 1, x: 0 }}
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
-              transition={{ duration: 0.6 }}
-              className="md:col-span-7 glass-panel border-white/5 p-6 md:p-8 rounded-2xl text-left"
+              transition={{ duration: 0.55, delay: 0.1 }}
+              className="lg:col-span-5 flex flex-col lg:items-end justify-center gap-4"
             >
-              <form onSubmit={sendEmail} className="space-y-6">
-                {/* Floating Inputs Wrapper */}
-                <div className="space-y-4">
-                  <div className="relative z-0 w-full group">
-                    <input 
-                      type="text" 
-                      name="name" 
-                      id="floating_name" 
-                      value={formData.name}
-                      onChange={handleChange}
-                      className="block py-3 px-0 w-full text-sm text-white bg-transparent border-0 border-b-2 border-gray-800 appearance-none focus:outline-none focus:ring-0 focus:border-red-500 peer transition duration-200" 
-                      placeholder=" " 
-                      required 
-                    />
-                    <label 
-                      htmlFor="floating_name" 
-                      className="peer-focus:font-medium absolute text-sm text-gray-400 duration-300 transform -translate-y-6 scale-75 top-3 -z-10 origin-[0] peer-focus:start-0 peer-focus:text-red-500 peer-placeholder-shown:scale-100 peer-placeholder-shown:translate-y-0 peer-focus:scale-75 peer-focus:-translate-y-6"
-                    >
-                      Your Name
-                    </label>
-                  </div>
+              <a
+                href="mailto:omar.abdelmoniem.amin@gmail.com"
+                className="w-full sm:w-auto min-w-[280px] bg-[#3B82F6] hover:bg-[#2563EB] text-[#FAFAFA] rounded-full px-6 sm:px-7 py-4 inline-flex items-center justify-between gap-6 transition-all shadow-lg shadow-blue-500/15 group"
+              >
+                <span className="text-xs sm:text-sm font-medium tracking-wide">
+                  omar.abdelmoniem.amin@gmail.com
+                </span>
+                <FiArrowUpRight className="text-base group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+              </a>
 
-                  <div className="relative z-0 w-full group">
-                    <input 
-                      type="email" 
-                      name="email" 
-                      id="floating_email" 
-                      value={formData.email}
-                      onChange={handleChange}
-                      className="block py-3 px-0 w-full text-sm text-white bg-transparent border-0 border-b-2 border-gray-800 appearance-none focus:outline-none focus:ring-0 focus:border-red-500 peer transition duration-200" 
-                      placeholder=" " 
-                      required 
-                    />
-                    <label 
-                      htmlFor="floating_email" 
-                      className="peer-focus:font-medium absolute text-sm text-gray-400 duration-300 transform -translate-y-6 scale-75 top-3 -z-10 origin-[0] peer-focus:start-0 peer-focus:text-red-500 peer-placeholder-shown:scale-100 peer-placeholder-shown:translate-y-0 peer-focus:scale-75 peer-focus:-translate-y-6"
-                    >
-                      Email Address
-                    </label>
-                  </div>
-
-                  <div className="relative z-0 w-full group">
-                    <textarea 
-                      name="message" 
-                      id="floating_message" 
-                      value={formData.message}
-                      onChange={handleChange}
-                      rows={4}
-                      className="block py-3 px-0 w-full text-sm text-white bg-transparent border-0 border-b-2 border-gray-800 appearance-none focus:outline-none focus:ring-0 focus:border-red-500 peer transition duration-200 resize-none" 
-                      placeholder=" " 
-                      required 
-                    />
-                    <label 
-                      htmlFor="floating_message" 
-                      className="peer-focus:font-medium absolute text-sm text-gray-400 duration-300 transform -translate-y-6 scale-75 top-3 -z-10 origin-[0] peer-focus:start-0 peer-focus:text-red-500 peer-placeholder-shown:scale-100 peer-placeholder-shown:translate-y-0 peer-focus:scale-75 peer-focus:-translate-y-6"
-                    >
-                      Write your message here...
-                    </label>
-                  </div>
-                </div>
-
-                <button 
-                  type="submit" 
-                  disabled={status === "sending"}
-                  className="w-full bg-red-500 hover:bg-red-400 text-black font-bold py-3 rounded-xl shadow-lg hover:shadow-red-500/20 transition-all flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              <div className="flex flex-wrap items-center lg:justify-end gap-x-3 gap-y-2 font-mono-tech text-[10px] tracking-[0.15em] text-zinc-500 uppercase">
+                <span>CAIRO, EGYPT</span>
+                <span>·</span>
+                <button
+                  type="button"
+                  onClick={handleCopyEmail}
+                  className="inline-flex items-center gap-1 text-zinc-400 hover:text-white transition-colors cursor-pointer"
                 >
-                  {status === "sending" ? (
+                  {copiedEmail ? (
                     <>
-                      <div className="h-4 w-4 border-2 border-gray-950 border-t-transparent rounded-full animate-spin"></div>
-                      Sending...
+                      <FiCheck className="text-emerald-400" />
+                      <span className="text-emerald-400">COPIED</span>
                     </>
                   ) : (
                     <>
-                      <FaPaperPlane className="text-sm" />
-                      Send Message
+                      <FiCopy />
+                      <span>COPY EMAIL</span>
                     </>
                   )}
                 </button>
-
-                {/* Notifications feedback */}
-                <AnimatePresence>
-                  {status === "success" && (
-                    <motion.div 
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0 }}
-                      className="p-3 text-center text-xs font-semibold rounded-lg bg-red-950/20 border border-red-800/30 text-red-400"
-                    >
-                      Message Sent Successfully! ✅ (Thank you)
-                    </motion.div>
-                  )}
-                  {status === "error" && (
-                    <motion.div 
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0 }}
-                      className="p-3 text-center text-xs font-semibold rounded-lg bg-red-950/20 border border-red-800/30 text-red-400"
-                    >
-                      Failed to send message ❌ (Please try direct mail)
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </form>
+                <span>·</span>
+                <button
+                  type="button"
+                  onClick={() => setShowContactForm((prev) => !prev)}
+                  className="text-blue-400 hover:text-blue-300 transition-colors cursor-pointer"
+                >
+                  {showContactForm ? "HIDE FORM −" : "SEND MESSAGE +"}
+                </button>
+              </div>
             </motion.div>
           </div>
+
+          {/* Services / Engagement Capabilities */}
+          <div className="mt-12 grid grid-cols-1 md:grid-cols-3 gap-4">
+            {[
+              {
+                num: "01",
+                title: "Full-Stack Web Apps",
+                desc: "End-to-end applications built with Next.js, React, Node.js, REST APIs, and MongoDB / PostgreSQL.",
+                topic: "Full-Stack Web Application",
+              },
+              {
+                num: "02",
+                title: "E-Commerce & Dashboards",
+                desc: "High-converting storefronts, interactive product discovery, cart state, JWT auth, and admin panels.",
+                topic: "E-Commerce & Admin Dashboard",
+              },
+              {
+                num: "03",
+                title: "Corporate Bilingual Sites",
+                desc: "Fast, responsive Arabic/English business portals tailored for real companies and lead generation.",
+                topic: "Bilingual Corporate Website",
+              },
+            ].map((srv) => (
+              <button
+                key={srv.num}
+                type="button"
+                onClick={() => {
+                  setShowContactForm(true);
+                  setFormData((prev) => ({
+                    ...prev,
+                    message: prev.message || `Hi Omar, I'd like to discuss a ${srv.topic} project.`,
+                  }));
+                }}
+                className="bento-card rounded-2xl p-5 sm:p-6 text-left group cursor-pointer flex flex-col justify-between gap-3"
+              >
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="font-mono-tech text-[10px] text-blue-400">{srv.num}</span>
+                    <FiArrowUpRight className="text-sm text-zinc-500 group-hover:text-blue-400 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
+                  </div>
+                  <h3 className="font-display text-base sm:text-lg font-bold text-[#FAFAFA] group-hover:text-blue-400 transition-colors">
+                    {srv.title}
+                  </h3>
+                  <p className="text-xs text-[#A1A1AA] leading-relaxed">
+                    {srv.desc}
+                  </p>
+                </div>
+                <span className="font-mono-tech text-[10px] tracking-[0.14em] text-zinc-500 group-hover:text-zinc-300 uppercase pt-1">
+                  INQUIRE ABOUT THIS →
+                </span>
+              </button>
+            ))}
+          </div>
+
+          {/* Expandable Sleek Contact Form */}
+          <AnimatePresence>
+            {showContactForm && (
+              <motion.div
+                initial={{ opacity: 0, height: 0, marginTop: 0 }}
+                animate={{ opacity: 1, height: "auto", marginTop: 40 }}
+                exit={{ opacity: 0, height: 0, marginTop: 0 }}
+                transition={{ duration: 0.3 }}
+                className="overflow-hidden"
+              >
+                <div className="bento-card rounded-3xl p-6 sm:p-8 lg:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8">
+                  <div className="lg:col-span-5 space-y-4 text-left">
+                    <span className="font-mono-tech text-[10px] tracking-[0.16em] text-blue-400 uppercase block">
+                      DIRECT INBOX
+                    </span>
+                    <h3 className="font-display text-2xl font-bold text-[#FAFAFA]">
+                      Send a direct note
+                    </h3>
+                    <p className="text-xs sm:text-sm text-[#A1A1AA] leading-relaxed">
+                      Share details about your project, role, or timeline. I usually reply within 24 hours.
+                    </p>
+                    <div className="pt-2 space-y-2.5 text-xs">
+                      <a
+                        href="https://github.com/omar-abdelmoniem"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center gap-2.5 text-zinc-400 hover:text-white transition-colors"
+                      >
+                        <FaGithub className="text-sm" />
+                        <span>github.com/omar-abdelmoniem</span>
+                      </a>
+                      <a
+                        href="https://www.linkedin.com/in/omar-abdelmoniam-30313b349"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center gap-2.5 text-zinc-400 hover:text-white transition-colors"
+                      >
+                        <FaLinkedin className="text-sm" />
+                        <span>Omar Abd-Almoniem Amin Mahdy</span>
+                      </a>
+                    </div>
+                  </div>
+
+                  <form onSubmit={sendEmail} className="lg:col-span-7 space-y-4 text-left">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label
+                          htmlFor="contact_name"
+                          className="font-mono-tech text-[10px] tracking-[0.14em] text-zinc-400 uppercase block mb-2"
+                        >
+                          Your Name
+                        </label>
+                        <input
+                          type="text"
+                          name="name"
+                          id="contact_name"
+                          value={formData.name}
+                          onChange={handleChange}
+                          placeholder="Omar Saleh"
+                          required
+                          className="w-full bg-[#09090B] border border-[#232329] focus:border-blue-500 rounded-xl px-4 py-3 text-sm text-[#FAFAFA] placeholder:text-zinc-600 focus:outline-none transition-colors"
+                        />
+                      </div>
+                      <div>
+                        <label
+                          htmlFor="contact_email"
+                          className="font-mono-tech text-[10px] tracking-[0.14em] text-zinc-400 uppercase block mb-2"
+                        >
+                          Email Address
+                        </label>
+                        <input
+                          type="email"
+                          name="email"
+                          id="contact_email"
+                          value={formData.email}
+                          onChange={handleChange}
+                          placeholder="you@example.com"
+                          required
+                          className="w-full bg-[#09090B] border border-[#232329] focus:border-blue-500 rounded-xl px-4 py-3 text-sm text-[#FAFAFA] placeholder:text-zinc-600 focus:outline-none transition-colors"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label
+                        htmlFor="contact_message"
+                        className="font-mono-tech text-[10px] tracking-[0.14em] text-zinc-400 uppercase block mb-2"
+                      >
+                        Message
+                      </label>
+                      <textarea
+                        name="message"
+                        id="contact_message"
+                        value={formData.message}
+                        onChange={handleChange}
+                        rows={4}
+                        placeholder="Tell me about your project or opportunity..."
+                        required
+                        className="w-full bg-[#09090B] border border-[#232329] focus:border-blue-500 rounded-xl px-4 py-3 text-sm text-[#FAFAFA] placeholder:text-zinc-600 focus:outline-none transition-colors resize-none"
+                      />
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
+                      <button
+                        type="submit"
+                        disabled={status === "sending"}
+                        className="bg-[#FAFAFA] hover:bg-zinc-200 text-[#09090B] font-semibold text-xs sm:text-sm px-6 py-3 rounded-xl transition flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                      >
+                        <FaPaperPlane className="text-xs" />
+                        <span>{status === "sending" ? "Sending..." : "Send Message"}</span>
+                      </button>
+
+                      {status === "success" && (
+                        <span className="font-mono-tech text-xs text-emerald-400">
+                          Message sent successfully ✓
+                        </span>
+                      )}
+                      {status === "error" && (
+                        <span className="font-mono-tech text-xs text-rose-400">
+                          Failed to send — please use direct mail
+                        </span>
+                      )}
+                    </div>
+                  </form>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       </section>
 
-      {/* Footer */}
-      <footer className="relative text-center py-8 border-t border-white/5 text-gray-500 text-xs">
-        <div className="max-w-6xl mx-auto px-6 flex flex-col md:flex-row justify-between items-center gap-4">
-          <p>© {new Date().getFullYear()} Omar Abd-Almoniem Amin Mahdy. All Rights Reserved.</p>
-          <div className="flex gap-4">
-            <a href="https://github.com/Omar-Saleh1" target="_blank" rel="noopener noreferrer" className="hover:text-red-500 transition-colors">GitHub</a>
-            <a href="https://www.linkedin.com/in/omar-abdelmoniam-30313b349" target="_blank" rel="noopener noreferrer" className="hover:text-red-500 transition-colors">LinkedIn</a>
+      {/* Minimalist Architectural Footer */}
+      <footer className="relative border-t border-[#232329]/80 py-10 px-4 sm:px-6">
+        <div className="max-w-6xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="flex flex-wrap items-center gap-6 sm:gap-10">
+            <a
+              href="#home"
+              className="font-display text-lg font-extrabold tracking-tight text-[#FAFAFA] hover:text-blue-400 transition-colors"
+            >
+              OMAR.
+            </a>
+            <span className="font-mono-tech text-[10px] tracking-[0.15em] text-zinc-500 uppercase leading-relaxed">
+              THOUGHTFULLY BUILT. FROM FRONT TO BACK.
+            </span>
+            <a
+              href="#home"
+              className="inline-flex items-center gap-1.5 font-mono-tech text-[10px] tracking-[0.15em] text-zinc-400 hover:text-white uppercase transition-colors"
+            >
+              <span>BACK TO TOP</span>
+              <FiArrowUp className="text-xs" />
+            </a>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-5 text-xs text-zinc-500">
+            <span>© {new Date().getFullYear()} Omar Abd-Almoniem Amin Mahdy</span>
+            <a
+              href="https://github.com/omar-abdelmoniem"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-white transition-colors"
+            >
+              GitHub
+            </a>
+            <a
+              href="https://www.linkedin.com/in/omar-abdelmoniam-30313b349"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-white transition-colors"
+            >
+              LinkedIn
+            </a>
           </div>
         </div>
       </footer>
